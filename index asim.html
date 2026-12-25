@@ -1,0 +1,1625 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Invoice Generator – create, save and export invoices</title>
+<meta name="description" content="Create invoices, quotes, receipts and credit notes in your browser. A4 PDF export, 8 templates, data stays on your device.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%237c3aed'/%3E%3Cpath d='M9 8h14v17l-3.500-2-3.500 2-3.500-2L9 25zM12 12h8M12 16h8' fill='none' stroke='white' stroke-width='2'/%3E%3C/svg%3E">
+<script>
+/* set the theme before first paint to avoid a flash */
+(function(){var t;try{t=localStorage.getItem('ig.theme')}catch(e){}
+document.documentElement.dataset.theme=t==='dark'||t==='light'?t:(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')})();
+</script>
+<style>
+:root{
+  --bg:#f8f6ff;--surface:#fff;--surface2:#f3efff;--text:#1e1438;--muted:#5d547a;--line:#e4dcf8;
+  --primary:#6d28d9;--primary2:#8b5cf6;--lav:#c4b5fd;--danger:#b91c1c;--ok:#047857;--warn:#92400e;
+  --grad:linear-gradient(120deg,#6d28d9,#7c3aed 60%,#9333ea);--shadow:0 10px 30px -12px rgba(76,29,149,.25);--r:16px;
+  color-scheme:light;
+}
+[data-theme="dark"]{
+  --bg:#100b1f;--surface:#1a1330;--surface2:#241a42;--text:#f1ecff;--muted:#b9aedb;--line:#382a63;
+  --primary:#c4b5fd;--primary2:#a78bfa;--danger:#fca5a5;--ok:#6ee7b7;--warn:#fcd34d;
+  --shadow:0 10px 30px -12px rgba(0,0,0,.65);color-scheme:dark;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;scroll-padding-top:80px}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);line-height:1.55;transition:background-color .3s,color .3s;overflow-x:hidden}
+img,canvas{max-width:100%}
+a{color:var(--primary)}
+[hidden]{display:none!important}
+.wrap{max-width:1360px;margin:0 auto;padding:0 20px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+:focus-visible{outline:3px solid var(--primary2);outline-offset:2px}
+
+/* buttons & inputs */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line);background:var(--surface);color:var(--text);font:600 14px/1 inherit;font-family:inherit;padding:11px 16px;border-radius:12px;cursor:pointer;text-decoration:none;transition:transform .15s,box-shadow .2s,border-color .2s,background-color .2s;position:relative;overflow:hidden;min-height:40px}
+.btn:hover{transform:translateY(-2px);box-shadow:var(--shadow);border-color:var(--primary2)}
+.btn:active{transform:translateY(0) scale(.96)}
+.btn.primary{background:var(--grad);border-color:transparent;color:#fff}
+.btn.danger{color:var(--danger)}
+.btn.sm{padding:7px 10px;font-size:13px;min-height:34px;border-radius:10px}
+.btn.big{padding:16px 30px;font-size:17px;border-radius:14px}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none;box-shadow:none}
+.ripple{position:absolute;border-radius:50%;background:currentColor;opacity:.25;transform:scale(0);animation:rip .55s ease-out forwards;pointer-events:none}
+@keyframes rip{to{transform:scale(2.6);opacity:0}}
+input,select,textarea{width:100%;font:inherit;font-size:14px;color:var(--text);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:9px 11px;transition:border-color .2s,box-shadow .2s;min-height:40px}
+input:focus,select:focus,textarea:focus{border-color:var(--primary2);box-shadow:0 0 0 3px rgba(139,92,246,.25);outline:none}
+textarea{resize:vertical;min-height:70px}
+input[type=checkbox]{width:20px;height:20px;min-height:0;accent-color:#7c3aed}
+input[type=color]{padding:3px;height:40px}
+input[type=file]{padding:7px}
+label.f{display:block;font-size:12.5px;font-weight:600;color:var(--muted);min-width:0}
+label.f>input,label.f>select,label.f>textarea{margin-top:4px;font-weight:400}
+.invalid{border-color:var(--danger)!important;box-shadow:0 0 0 2px rgba(220,38,38,.25)!important}
+.err{color:var(--danger);font-size:12px;display:block;font-weight:600;margin-top:3px}
+
+/* nav */
+header.nav{position:sticky;top:0;z-index:50;background:var(--surface);border-bottom:1px solid var(--line)}
+.nav .wrap{display:flex;align-items:center;gap:14px;height:66px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px;color:var(--text);text-decoration:none;margin-right:auto;white-space:nowrap}
+.brand i{width:34px;height:34px;border-radius:10px;background:var(--grad);display:grid;place-items:center;color:#fff;font-style:normal}
+.links{display:flex;gap:4px}
+.links a{color:var(--muted);text-decoration:none;font-weight:600;font-size:14px;padding:8px 10px;border-radius:8px}
+.links a:hover{color:var(--primary);background:var(--surface2)}
+#menuBtn{display:none}
+
+/* hero */
+.hero{position:relative;text-align:center;padding:84px 20px 76px;overflow:hidden}
+.hero::before,.hero::after{content:"";position:absolute;border-radius:50%;filter:blur(70px);opacity:.45;z-index:-1;animation:float 11s ease-in-out infinite alternate}
+.hero::before{width:420px;height:420px;background:#c4b5fd;top:-140px;left:4%}
+.hero::after{width:360px;height:360px;background:#a855f7;bottom:-190px;right:6%;animation-delay:-5s;opacity:.28}
+.hero{isolation:isolate}
+@keyframes float{to{transform:translate(50px,30px) scale(1.12)}}
+.hero h1{font-size:clamp(34px,6vw,64px);line-height:1.08;letter-spacing:-.02em;max-width:850px;margin:0 auto 18px}
+.hero h1 span{color:var(--primary)}
+.hero p{color:var(--muted);font-size:clamp(16px,2vw,19px);max-width:620px;margin:0 auto 30px}
+.hero .cta{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.hero .wrap>*{animation:up .7s cubic-bezier(.2,.8,.2,1) both}
+.hero .wrap>:nth-child(2){animation-delay:.12s}.hero .wrap>:nth-child(3){animation-delay:.24s}
+@keyframes up{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+
+/* sections */
+section.sec{padding:52px 0}
+.sec h2{font-size:clamp(24px,3.4vw,34px);letter-spacing:-.01em}
+.sec .sub{color:var(--muted);margin:4px 0 24px}
+.reveal{opacity:0;transform:translateY(28px);transition:opacity .6s,transform .6s}
+.reveal.in{opacity:1;transform:none}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:18px;box-shadow:var(--shadow)}
+
+.types{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.type{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;border:1px solid var(--line);background:var(--surface);color:var(--text);border-radius:14px;padding:13px;cursor:pointer;font:inherit;transition:transform .18s,border-color .2s,box-shadow .2s}
+.type:hover{transform:translateY(-3px);border-color:var(--primary2);box-shadow:var(--shadow)}
+.type:active{transform:scale(.97)}
+.type b{font-size:14px}.type small{color:var(--muted);font-size:11.5px;line-height:1.35}.type em{font-style:normal;font-size:20px}
+.type[aria-pressed=true]{background:var(--grad);border-color:transparent;color:#fff}
+.type[aria-pressed=true] small{color:#fff}
+
+/* editor */
+.tabs{display:none}
+.studio{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+.editor{display:flex;flex-direction:column;gap:14px;min-width:0}
+.editor .card h3{font-size:15px;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+.span{grid-column:1/-1}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row.end{align-items:flex-end}
+.grow{flex:1 1 180px;min-width:0}
+.item{border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px;background:var(--surface2);animation:up .3s both}
+.item .fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:8px}
+.item .fields .wide{grid-column:1/-1}
+.item .foot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap}
+.item .amt{font-weight:800;font-variant-numeric:tabular-nums}
+.sums{display:flex;flex-direction:column;gap:5px;margin-top:12px;font-variant-numeric:tabular-nums}
+.sums div{display:flex;justify-content:space-between;gap:12px}
+.sums div.big{font-size:19px;font-weight:800;border-top:2px solid var(--line);padding-top:8px;color:var(--primary)}
+.thumb{height:56px;max-width:160px;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:8px;padding:4px}
+.hint{font-size:12.5px;color:var(--muted)}
+.previewcol{position:sticky;top:82px;min-width:0;display:flex;flex-direction:column;gap:10px}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap}
+.paperbox{max-height:calc(100vh - 190px);min-height:300px;overflow:auto;border-radius:var(--r);border:1px solid var(--line);background:var(--surface2);padding:12px}
+.scaler{position:relative;overflow:hidden;margin:0 auto}
+.scaler>.inv{position:absolute;top:0;left:0;transform-origin:top left;box-shadow:0 8px 30px rgba(0,0,0,.18)}
+
+/* gallery */
+.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px}
+.tpl{border:2px solid var(--line);background:var(--surface);border-radius:var(--r);padding:10px;cursor:pointer;font:inherit;color:var(--text);font-weight:700;transition:transform .2s,box-shadow .2s,border-color .2s}
+.tpl:hover{transform:translateY(-6px);box-shadow:var(--shadow);border-color:var(--primary2)}
+.tpl[aria-pressed=true]{border-color:var(--primary2);box-shadow:0 0 0 3px rgba(139,92,246,.35)}
+.tpl .mini{height:220px;overflow:hidden;position:relative;background:#fff;border-radius:8px;margin-bottom:8px;border:1px solid var(--line);text-align:left;pointer-events:none}
+.tpl .mini .inv{position:absolute;top:0;left:0;transform-origin:top left}
+
+/* dashboard */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:16px}
+.stat b{display:block;font-size:22px;font-variant-numeric:tabular-nums;word-break:break-word}
+.stat span{color:var(--muted);font-size:13px;font-weight:600}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.filters>*{flex:1 1 150px}
+.list{display:flex;flex-direction:column;gap:10px}
+.rowcard{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1.3fr) minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:14px}
+.rowcard>div{min-width:0;overflow-wrap:anywhere}
+.rowcard small{display:block;color:var(--muted)}
+.badge{display:inline-block;font-size:12px;font-weight:700;padding:3px 10px;border-radius:99px;border:1px solid currentColor}
+.b-Draft{color:var(--muted)}.b-Sent{color:var(--primary)}.b-Paid{color:var(--ok)}.b-Overdue{color:var(--danger)}
+.empty{text-align:center;color:var(--muted);padding:36px}
+.reminder{border-left:5px solid #f59e0b;margin-bottom:12px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+
+.features{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px}
+.features .card{transition:transform .2s,opacity .6s}
+.features .card:hover{transform:translateY(-5px)}
+.features em{font-style:normal;font-size:28px}
+.features p{color:var(--muted);font-size:14px}
+details{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin-bottom:10px}
+summary{font-weight:700;cursor:pointer}
+details p{color:var(--muted);padding-top:8px}
+details[open] p{animation:up .3s both}
+footer{border-top:1px solid var(--line);padding:30px 0;color:var(--muted);font-size:14px;margin-top:30px}
+footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+
+/* modal & toast */
+.overlay{position:fixed;inset:0;background:rgba(15,8,35,.6);z-index:100;display:grid;place-items:center;padding:16px;animation:fade .2s both}
+.modal{width:min(520px,100%);max-height:90vh;overflow:auto;animation:pop .28s cubic-bezier(.2,1.3,.4,1) both}
+.modal h3{margin-bottom:10px}
+.modal .row{justify-content:flex-end;margin-top:16px}
+.overlay.out{animation:fade .18s reverse forwards}
+@keyframes fade{from{opacity:0}}@keyframes pop{from{opacity:0;transform:scale(.9) translateY(16px)}}
+.toasts{position:fixed;right:16px;bottom:16px;z-index:120;display:flex;flex-direction:column;gap:8px;max-width:min(360px,calc(100vw - 32px))}
+.toast{background:#2e1065;color:#fff;padding:12px 16px;border-radius:12px;box-shadow:var(--shadow);font-weight:600;font-size:14px;animation:slide .3s both}
+.toast.bad{background:#991b1b}
+.toast.out{animation:slide .25s reverse forwards}
+@keyframes slide{from{opacity:0;transform:translateX(40px)}}
+#sigPad{width:100%;background:#fff;border:2px dashed #a78bfa;border-radius:10px;touch-action:none;cursor:crosshair;height:auto}
+
+/* ===== INVOICE PAPER (always light) ===== */
+.inv{--a:#6d28d9;--at:#6d28d9;--on:#fff;--tint:#f4effd;width:794px;min-height:1123px;background:#fff;color:#1f1933;padding:48px;font-size:12.5px;line-height:1.5;text-align:left;color-scheme:light;overflow-wrap:break-word}
+.inv table{width:100%;border-collapse:collapse;table-layout:auto}
+.inv .items th{background:var(--a);color:var(--on);font-size:11px;text-transform:uppercase;padding:8px 6px;text-align:left;vertical-align:bottom}
+.inv .items td{padding:8px 6px;border-bottom:1px solid #e9e4f5;vertical-align:top}
+.inv .items .n{text-align:right}
+.inv .items td.n{white-space:nowrap}
+.inv .items td.d{min-width:150px;white-space:pre-line}
+.inv h1{font-size:28px;color:var(--at);line-height:1.15}
+.inv h4{font-size:10.5px;text-transform:uppercase;color:var(--at);margin-bottom:4px}
+.inv .muted{color:#5f5875}
+.inv .pre{white-space:pre-line}
+.ih{display:flex;justify-content:space-between;gap:24px;margin-bottom:24px}
+.ih>div{min-width:0}
+.ih .r{text-align:right;flex:none;max-width:55%}
+.ilogo{max-width:180px;max-height:70px;display:block;margin-bottom:8px}
+.bname{font-size:17px;font-weight:700}
+.parties{display:flex;gap:24px;margin-bottom:18px}
+.parties>div{flex:1;min-width:0}
+.meta{display:grid;grid-template-columns:repeat(3,1fr);gap:8px 16px;background:var(--tint);padding:12px 14px;border-radius:8px;margin-bottom:18px}
+.meta span{display:block;font-size:10px;text-transform:uppercase;color:#5f5875}
+.after{display:flex;gap:28px;margin-top:16px;align-items:flex-start}
+.after>.left{flex:1;min-width:0}
+.after>.tot{width:310px;flex:none}
+.tot div{display:flex;justify-content:space-between;gap:10px;padding:4px 0}
+.tot div.g{font-size:15px;font-weight:700;border-top:2px solid var(--a);margin-top:4px;padding-top:8px}
+.tot div.due{background:var(--a);color:var(--on);padding:9px 10px;border-radius:6px;font-weight:700;font-size:14px;margin-top:6px}
+.words{font-style:italic;margin-top:8px;font-size:11.5px}
+.block{margin-bottom:12px}
+.sign{display:flex;justify-content:space-between;gap:30px;margin-top:28px;align-items:flex-end}
+.sign .s{min-width:200px;text-align:center}
+.sign img{max-height:64px;max-width:200px;display:block;margin:0 auto}
+.sign .l{border-top:1px solid #8b84a3;padding-top:5px;margin-top:4px}
+.qr{width:104px;height:104px;display:block;margin-top:4px}
+.stamp{display:inline-block;border:2px solid;border-radius:6px;padding:1px 10px;font-weight:700;font-size:11px;text-transform:uppercase;margin-top:6px}
+.stamp.Paid{color:#047857}.stamp.Overdue{color:#b91c1c}.stamp.Draft{color:#6b6482}.stamp.Sent{color:#6d28d9}
+.tag{font-size:10px;color:var(--at);font-weight:700}
+
+/* templates */
+.t-modern .ih{background:var(--a);color:var(--on);margin:-48px -48px 24px;padding:36px 48px}
+.t-modern .ih h1,.t-modern .ih .muted{color:var(--on)}
+.t-modern .ih .ilogo{background:#fff;padding:6px;border-radius:6px}
+.t-modern .ih .stamp{background:#fff}
+.t-minimal .items th{background:#fff;color:#1f1933;border-bottom:2px solid #1f1933}
+.t-minimal .meta{background:#fff;border-top:1px solid #ddd;border-bottom:1px solid #ddd;border-radius:0;padding:10px 0}
+.t-minimal h1{font-weight:400;color:#1f1933}
+.t-minimal .tot div.due{background:#fff;color:#1f1933;border:2px solid #1f1933}
+.t-bold h1{font-size:40px;font-weight:900}
+.t-bold{border-top:16px solid var(--a)}
+.t-bold .parties>div{border-left:5px solid var(--a);padding-left:12px}
+.t-bold .items th{padding:12px 6px}
+.t-elegant .ih{flex-direction:column;align-items:center;text-align:center;border-bottom:3px double var(--a);padding-bottom:14px;gap:10px}
+.t-elegant .ih .r{text-align:center;max-width:100%}
+.t-elegant .ilogo{margin:0 auto 8px}
+.t-elegant h1{font-weight:400}
+.t-elegant .items th{background:var(--tint);color:#1f1933;border-bottom:1px solid var(--a)}
+.t-stripe{border-left:26px solid var(--a);padding-left:36px}
+.t-stripe .meta{border-radius:0;border-left:4px solid var(--a)}
+.t-compact{padding:32px;font-size:11px}
+.t-compact .items td{padding:4px 6px}
+.t-compact .ih{margin-bottom:12px}
+.t-compact h1{font-size:22px}
+.t-corporate .items th,.t-corporate .items td{border:1px solid #cfc8e4}
+.t-corporate .items tbody tr:nth-child(even) td{background:var(--tint)}
+.t-corporate .parties>div{border:1px solid #cfc8e4;padding:10px;border-radius:4px}
+.t-corporate .ih{border-bottom:4px solid var(--a);padding-bottom:16px}
+
+#exportHost{position:fixed;left:-10000px;top:0;width:794px}
+#printArea{display:none}
+
+@media (max-width:1023px){
+  .studio{grid-template-columns:minmax(0,1fr)}
+  .tabs{display:flex;gap:8px;margin-bottom:12px;position:sticky;top:66px;z-index:20;background:var(--bg);padding:8px 0}
+  .tabs .btn{flex:1}
+  .tabs .btn[aria-selected=true]{background:var(--grad);color:#fff;border-color:transparent}
+  .studio[data-tab=edit] .previewcol,.studio[data-tab=preview] .editor{display:none}
+  .previewcol{position:static}
+  .paperbox{max-height:none}
+}
+@media (max-width:860px){
+  #menuBtn{display:inline-flex}
+  .links{display:none;position:absolute;top:66px;left:0;right:0;background:var(--surface);border-bottom:1px solid var(--line);flex-direction:column;padding:10px 20px}
+  .links.open{display:flex;animation:up .25s both}
+  .rowcard{grid-template-columns:1fr 1fr}
+  .rowcard .row{grid-column:1/-1}
+}
+@media (max-width:520px){
+  .wrap{padding:0 12px}
+  .types{grid-template-columns:repeat(2,1fr)}
+  .hero{padding:56px 4px}
+  .brand span{font-size:16px}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  .reveal{opacity:1;transform:none}
+}
+@media print{
+  @page{size:A4;margin:10mm}
+  body{background:#fff!important}
+  body>*{display:none!important}
+  body>#printArea{display:block!important}
+  #printArea .inv{width:100%;min-height:0;padding:0;box-shadow:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #printArea .t-modern .ih{margin:0 0 20px;padding:20px}
+  #printArea .t-bold{border-top:12px solid var(--a);padding-top:12px}
+  #printArea .t-stripe{border-left:14px solid var(--a);padding-left:16px}
+  #printArea thead{display:table-header-group}
+  #printArea tr,#printArea .keep{break-inside:avoid;page-break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<header class="nav">
+  <div class="wrap">
+    <a class="brand" href="#top"><i>✦</i><span>Invoice Generator</span></a>
+    <nav class="links" id="links" aria-label="Main">
+      <a href="#types">Types</a><a href="#create">Editor</a><a href="#templates">Templates</a><a href="#dashboard">Saved</a><a href="#features">Features</a><a href="#faq">FAQ</a>
+    </nav>
+    <button class="btn sm" id="themeBtn" type="button" aria-label="Toggle dark mode">🌙</button>
+    <button class="btn sm" id="menuBtn" type="button" aria-label="Menu" aria-expanded="false" aria-controls="links">☰</button>
+  </div>
+</header>
+
+<main id="top">
+  <div class="hero">
+    <div class="wrap">
+      <h1>Beautiful invoices, <span>made in your browser</span></h1>
+      <p>Sixteen document types, live preview, A4 PDF export and a dashboard. No account, and your data stays on this device.</p>
+      <div class="cta">
+        <button class="btn primary big" type="button" data-act="createInvoice">Create Invoice</button>
+        <a class="btn big" href="#templates">Browse templates</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <noscript><p class="card">This app needs JavaScript. Please enable it and reload.</p></noscript>
+    <div id="reminders" aria-live="polite"></div>
+
+    <section class="sec reveal" id="types">
+      <h2>Choose an invoice type</h2>
+      <p class="sub">Each type changes its fields, columns and calculations.</p>
+      <div class="types" id="typeGrid"></div>
+    </section>
+
+    <section class="sec" id="create">
+      <h2 id="editorTitle">Invoice editor</h2>
+      <p class="sub">Your draft is kept automatically. Press Save to add it to the dashboard.</p>
+      <div class="tabs" role="tablist">
+        <button class="btn" role="tab" type="button" data-act="tab" data-tab="edit" aria-selected="true">✏️ Edit</button>
+        <button class="btn" role="tab" type="button" data-act="tab" data-tab="preview" aria-selected="false">👁️ Preview</button>
+      </div>
+      <div class="studio" id="studio" data-tab="edit">
+        <form class="editor" id="form" novalidate autocomplete="off"></form>
+        <div class="previewcol">
+          <div class="toolbar">
+            <button class="btn primary sm" type="button" data-act="save">💾 Save</button>
+            <button class="btn sm" type="button" data-act="pdf">⬇️ PDF</button>
+            <button class="btn sm" type="button" data-act="print">🖨️ Print</button>
+            <button class="btn sm" type="button" data-act="png">🖼️ PNG</button>
+            <button class="btn sm" type="button" data-act="csv">📄 CSV</button>
+            <button class="btn sm" type="button" data-act="new">✨ New</button>
+          </div>
+          <div class="paperbox" id="paperbox"><div class="scaler" id="scaler"></div></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec reveal" id="templates">
+      <h2>Template gallery</h2>
+      <p class="sub">Pick a layout, then set the accent colour and font.</p>
+      <div class="card row end" id="styleBar" style="margin-bottom:16px"></div>
+      <div class="gallery" id="gallery"></div>
+    </section>
+
+    <section class="sec reveal" id="dashboard">
+      <h2>Saved invoices</h2>
+      <p class="sub">Totals are kept separate for each currency. Drafts, quotes and proformas are not counted.</p>
+      <div class="stats" id="stats"></div>
+      <div class="filters">
+        <input type="search" id="search" placeholder="Search number or client" aria-label="Search">
+        <select id="fStatus" aria-label="Filter by status"><option value="">All statuses</option><option>Draft</option><option>Sent</option><option>Paid</option><option>Overdue</option></select>
+        <select id="fType" aria-label="Filter by type"><option value="">All types</option></select>
+      </div>
+      <div class="row" style="margin-bottom:12px">
+        <button class="btn sm" type="button" data-act="exportList">📄 Export list (CSV)</button>
+        <button class="btn sm" type="button" data-act="backup">🗄️ Backup (JSON)</button>
+        <button class="btn sm" type="button" data-act="restore">♻️ Restore backup</button>
+        <input type="file" id="restoreFile" accept=".json,application/json" class="sr" tabindex="-1" aria-label="Backup file">
+      </div>
+      <div class="list" id="list"></div>
+    </section>
+
+    <section class="sec reveal" id="features">
+      <h2>Features</h2>
+      <p class="sub">What you get, all running on your own device.</p>
+      <div class="features">
+        <div class="card"><em>🧮</em><h3>Exact totals</h3><p>Money is calculated in whole cents, with per-item or total tax, discounts, shipping and advances.</p></div>
+        <div class="card"><em>🌍</em><h3>Multi-currency</h3><p>PKR, USD, EUR, GBP, AED, SAR, INR and more, with amounts written in words.</p></div>
+        <div class="card"><em>🎨</em><h3>Eight templates</h3><p>Change layout, accent colour and font and see it at once.</p></div>
+        <div class="card"><em>📦</em><h3>Export anywhere</h3><p>A4 PDF, print, PNG image and CSV spreadsheet.</p></div>
+        <div class="card"><em>📇</em><h3>Saved clients and items</h3><p>Fill repeat invoices in a few clicks.</p></div>
+        <div class="card"><em>🔁</em><h3>Recurring reminders</h3><p>See when the next scheduled invoice is due and create it with one click.</p></div>
+        <div class="card"><em>✍️</em><h3>Logo, signature, QR</h3><p>Upload a logo, draw your signature and add a payment QR code.</p></div>
+        <div class="card"><em>🔒</em><h3>Private by design</h3><p>Data is stored in this browser. Back it up to a JSON file whenever you like.</p></div>
+      </div>
+    </section>
+
+    <section class="sec reveal" id="faq">
+      <h2>FAQ</h2>
+      <p class="sub">Common questions.</p>
+      <details><summary>Where is my data stored?</summary><p>In this browser's local storage, on this device. It is not uploaded anywhere. Clearing browser data removes it, so download a backup regularly.</p></details>
+      <details><summary>How do I move my invoices to another computer?</summary><p>Use Backup (JSON) under Saved invoices, copy the file, and choose Restore backup on the other computer.</p></details>
+      <details><summary>Does it work offline?</summary><p>Editing, saving, printing and CSV export work once the page is open. PDF, PNG and QR codes need the libraries, which load from a CDN, so be online when you open the page.</p></details>
+      <details><summary>Can it email invoices or take payments?</summary><p>No. Sending email or collecting money needs a server. Download the PDF and attach it yourself. The QR code holds whatever payment text or link you enter.</p></details>
+      <details><summary>Does a tax invoice meet my country's legal rules?</summary><p>Rules differ by country, and some require registration with the tax authority's own system. This tool only prepares the document, so check the requirements with your tax adviser.</p></details>
+      <details><summary>Do recurring invoices send themselves?</summary><p>No. The page shows a reminder when one is due, the next time you open it.</p></details>
+    </section>
+  </div>
+</main>
+
+<footer><div class="wrap"><span>✦ Invoice Generator. Your data stays in your browser.</span><a href="#top">Back to top ↑</a></div></footer>
+
+<div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+<div id="exportHost" aria-hidden="true"></div>
+<div id="printArea"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/jspdf@4.2.1/dist/jspdf.umd.min.js" integrity="sha384-qovJwSBbRDPP5cEjCp8S0UP66wrvnjaa60XMOGzTNanrThcrGfXfnZkvgY8N1KT3" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js" integrity="sha384-ZZ1pncU3bQe8y31yfZdMFdSpttDoPmOZg2wguVK9almUodir1PghgT0eY7Mrty8H" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js" integrity="sha384-8FWZA6BGMXhsfO+BLtrJK0We6gg5o1JyO8xQm6peWDEUs17ACA5ziE/NIAkl9z2k" crossorigin="anonymous"></script>
+<script>
+/* ===== CORE: pure logic (no DOM) ===== */
+const Core = (() => {
+  'use strict';
+
+  const CURRENCIES = {
+    PKR: { sym: 'Rs', major: 'Rupees', major1: 'Rupee', minor: 'Paisa', minor1: 'Paisa', lakh: true },
+    USD: { sym: '$', major: 'Dollars', major1: 'Dollar', minor: 'Cents', minor1: 'Cent' },
+    EUR: { sym: '€', major: 'Euros', major1: 'Euro', minor: 'Cents', minor1: 'Cent' },
+    GBP: { sym: '£', major: 'Pounds', major1: 'Pound', minor: 'Pence', minor1: 'Penny' },
+    AED: { sym: 'AED', major: 'Dirhams', major1: 'Dirham', minor: 'Fils', minor1: 'Fils' },
+    SAR: { sym: 'SAR', major: 'Riyals', major1: 'Riyal', minor: 'Halalas', minor1: 'Halala' },
+    INR: { sym: '₹', major: 'Rupees', major1: 'Rupee', minor: 'Paise', minor1: 'Paisa', lakh: true },
+    CAD: { sym: 'CA$', major: 'Dollars', major1: 'Dollar', minor: 'Cents', minor1: 'Cent' },
+    AUD: { sym: 'A$', major: 'Dollars', major1: 'Dollar', minor: 'Cents', minor1: 'Cent' },
+    CNY: { sym: 'CN¥', major: 'Yuan', major1: 'Yuan', minor: 'Fen', minor1: 'Fen' }
+  };
+
+  /* Field helpers: [key, label, inputType, options] */
+  const F = (k, l, t = 'text', o) => ({ k, l, t, o });
+  const desc = F('desc', 'Description');
+  const qty = F('qty', 'Qty', 'num');
+  const rate = F('rate', 'Rate', 'money');
+  const unit = F('unit', 'Unit');
+  const BASIC = [desc, qty, rate];
+  const PROJECT = F('project', 'Project name');
+  const PO = F('po', 'PO number');
+  const FREQ = { weekly: 'Weekly', biweekly: 'Every 2 weeks', monthly: 'Monthly', quarterly: 'Quarterly', yearly: 'Yearly' };
+
+  const TYPES = {
+    standard: { name: 'Standard', icon: '🧾', title: 'INVOICE', prefix: 'INV', hint: 'Everyday billing', cols: BASIC, fields: [PO] },
+    tax: { name: 'Tax / GST', icon: '🏛️', title: 'TAX INVOICE', prefix: 'TAX', hint: 'HSN codes and tax split', taxMode: 'item',
+      cols: [desc, F('code', 'HSN/SAC'), qty, rate], fields: [F('place', 'Place of supply'),
+        F('supply', 'Tax structure', 'select', { split: 'CGST + SGST (same state)', igst: 'IGST (inter-state)', gst: 'GST', vat: 'VAT', sales: 'Sales Tax' })],
+      required: ['supply'] },
+    proforma: { name: 'Proforma', icon: '📋', title: 'PROFORMA INVOICE', prefix: 'PRO', hint: 'Before the sale is final', cols: BASIC,
+      fields: [F('validUntil', 'Valid until', 'date'), F('delivery', 'Expected delivery', 'date'), F('payTerms', 'Payment terms')],
+      note: 'This is a proforma invoice. It is not a tax invoice or a demand for payment.', nonPayable: true },
+    commercial: { name: 'Commercial', icon: '🚢', title: 'COMMERCIAL INVOICE', prefix: 'COM', hint: 'Export and customs',
+      cols: [desc, F('code', 'HS code'), F('origin', 'Origin'), qty, unit, F('weight', 'Net kg (line)', 'num'), F('rate', 'Unit value', 'money')],
+      fields: [F('incoterm', 'Incoterm', 'select', { '': 'Select…', EXW: 'EXW', FCA: 'FCA', FAS: 'FAS', FOB: 'FOB', CFR: 'CFR', CIF: 'CIF', CPT: 'CPT', CIP: 'CIP', DAP: 'DAP', DPU: 'DPU', DDP: 'DDP' }),
+        F('destination', 'Country of destination'), F('loading', 'Port of loading'), F('discharge', 'Port of discharge'),
+        F('shipMode', 'Mode of transport'), F('reason', 'Reason for export'), F('insurance', 'Insurance charge', 'money')],
+      required: ['incoterm', 'destination'], shipLabel: 'Freight' },
+    quote: { name: 'Quotation', icon: '💬', title: 'QUOTATION', prefix: 'QUO', hint: 'Price offer, optional items',
+      cols: [desc, qty, rate, F('optional', 'Optional (not in total)', 'check')],
+      fields: [F('docLabel', 'Document title', 'select', { QUOTATION: 'Quotation', ESTIMATE: 'Estimate' }), F('validUntil', 'Valid until', 'date')],
+      required: ['validUntil'], noDue: true, nonPayable: true, noAdvance: true, accept: true },
+    sales: { name: 'Sales', icon: '🛒', title: 'SALES INVOICE', prefix: 'SAL', hint: 'Products with line discounts',
+      cols: [desc, F('code', 'SKU'), qty, rate, F('disc', 'Disc %', 'num')],
+      fields: [PO, F('salesperson', 'Salesperson'), F('delivery', 'Delivery date', 'date')] },
+    service: { name: 'Service', icon: '🛠️', title: 'SERVICE INVOICE', prefix: 'SRV', hint: 'Work done on dates',
+      cols: [F('date', 'Service date', 'date'), F('desc', 'Service'), qty, rate],
+      fields: [F('location', 'Service location'), F('from', 'Service from', 'date'), F('to', 'Service to', 'date')] },
+    freelance: { name: 'Freelance', icon: '💻', title: 'FREELANCE INVOICE', prefix: 'FRL', hint: 'Deliverables, withholding',
+      cols: [F('desc', 'Deliverable'), qty, rate], fields: [PROJECT, F('withholding', 'Withholding tax % (deducted)', 'num')] },
+    hourly: { name: 'Hourly / Timesheet', icon: '⏱️', title: 'TIMESHEET INVOICE', prefix: 'HRS', hint: 'Hours × hourly rate',
+      cols: [F('date', 'Date', 'date'), F('desc', 'Task'), F('qty', 'Hours', 'num'), F('rate', 'Hourly rate', 'money')],
+      fields: [PROJECT, F('from', 'Period from', 'date'), F('to', 'Period to', 'date')] },
+    recurring: { name: 'Recurring', icon: '🔁', title: 'RECURRING INVOICE', prefix: 'REC', hint: 'Repeats on a schedule', cols: BASIC,
+      fields: [F('freq', 'Repeats', 'select', FREQ), F('endDate', 'Schedule ends (optional)', 'date')] },
+    retainer: { name: 'Retainer', icon: '🤝', title: 'RETAINER INVOICE', prefix: 'RET', hint: 'Fixed fee plus overage', cols: BASIC,
+      fields: [F('from', 'Retainer from', 'date'), F('to', 'Retainer to', 'date'), F('incHours', 'Hours included', 'num'),
+        F('usedHours', 'Hours used', 'num'), F('overRate', 'Overage rate per hour', 'money')] },
+    progress: { name: 'Progress', icon: '📈', title: 'PROGRESS INVOICE', prefix: 'PRG', hint: '% of contract completed',
+      cols: [F('desc', 'Work item'), F('rate', 'Contract value', 'money'), F('prev', 'Previous %', 'num'), F('cur', 'Complete to date %', 'num')],
+      fields: [PROJECT, F('appNo', 'Application number'), F('retention', 'Retention % (held back)', 'num')], required: ['project'] },
+    final: { name: 'Final', icon: '🏁', title: 'FINAL INVOICE', prefix: 'FIN', hint: 'Less earlier billing', cols: BASIC,
+      fields: [PROJECT, F('completion', 'Completion date', 'date'), F('prevBilled', 'Previously billed (deducted)', 'money')] },
+    credit: { name: 'Credit Note', icon: '➖', title: 'CREDIT NOTE', prefix: 'CRN', hint: 'Reduce an invoice', cols: BASIC,
+      fields: [F('origNo', 'Original invoice number'), F('reason', 'Reason for credit')], required: ['origNo', 'reason'],
+      noDue: true, noAdvance: true, noPay: true },
+    debit: { name: 'Debit Note', icon: '➕', title: 'DEBIT NOTE', prefix: 'DBN', hint: 'Add to an invoice', cols: BASIC,
+      fields: [F('origNo', 'Original invoice number'), F('reason', 'Reason for debit')], required: ['origNo', 'reason'] },
+    receipt: { name: 'Receipt', icon: '✅', title: 'RECEIPT', prefix: 'RCP', hint: 'Proof of payment', cols: [F('desc', 'Payment for'), F('rate', 'Amount', 'money')],
+      fields: [F('method', 'Payment method', 'select', { Cash: 'Cash', 'Bank transfer': 'Bank transfer', Card: 'Card', Cheque: 'Cheque', 'Mobile wallet': 'Mobile wallet', Online: 'Online' }),
+        F('txn', 'Transaction / cheque reference'), F('origNo', 'For invoice number'), F('received', 'Amount received', 'money')],
+      required: ['received'], noDue: true, noAdvance: true, noPay: true }
+  };
+
+  /* ---------- numbers ---------- */
+  const num = v => { const n = typeof v === 'number' ? v : parseFloat(String(v ?? '').replace(/,/g, '')); return Number.isFinite(n) ? n : 0; };
+  const pos = v => Math.max(0, num(v));
+  /* round half away from zero, tolerant of binary float error (1.005 -> 101 cents) */
+  const round = x => Math.sign(x) * Math.round(Math.abs(x) * (1 + Number.EPSILON));
+  const cents = v => round(num(v) * 100);
+  const pctOf = (c, p) => round(c * num(p) / 100);
+  const clampPct = v => Math.min(100, pos(v));
+
+  function lineCents(type, it) {
+    if (type === 'receipt') return cents(pos(it.rate));
+    if (type === 'progress') return pctOf(cents(pos(it.rate)), clampPct(it.cur) - clampPct(it.prev));
+    const gross = round(pos(it.qty) * pos(it.rate) * 100);
+    if (type === 'sales') return gross - pctOf(gross, clampPct(it.disc));
+    return gross;
+  }
+
+  /* Split `total` across weights so the parts add up exactly (largest remainder) */
+  function allocate(total, weights) {
+    const sum = weights.reduce((a, b) => a + b, 0);
+    if (!sum) return weights.map(() => 0);
+    const raw = weights.map(w => total * w / sum);
+    const out = raw.map(Math.floor);
+    let left = total - out.reduce((a, b) => a + b, 0);
+    raw.map((r, i) => [r - out[i], i]).sort((a, b) => b[0] - a[0] || a[1] - b[1]).forEach(([, i]) => { if (left > 0) { out[i]++; left--; } });
+    return out;
+  }
+
+  function compute(inv) {
+    const type = TYPES[inv.type] ? inv.type : 'standard';
+    const t = TYPES[type];
+    const x = inv.extra || {};
+    const lines = (inv.items || []).map(it => ({ it, amount: lineCents(type, it), optional: type === 'quote' && !!it.optional, tax: 0, taxable: 0 }));
+
+    let overage = 0, overHours = 0;
+    if (type === 'retainer') {
+      overHours = Math.max(0, pos(x.usedHours) - pos(x.incHours));
+      overage = round(overHours * pos(x.overRate) * 100);
+    }
+    const counted = lines.filter(l => !l.optional);
+    const itemsSum = counted.reduce((a, l) => a + l.amount, 0);
+    const subtotal = itemsSum + overage;
+
+    let discount = 0;
+    if (inv.discountType === 'percent') discount = pctOf(subtotal, clampPct(inv.discountValue));
+    else discount = Math.min(cents(pos(inv.discountValue)), Math.max(0, subtotal));
+    const net = subtotal - discount;
+
+    const mode = type === 'receipt' ? 'none' : inv.taxMode;
+    /* overage is taxed at the total rate, or at the first item's rate in per-item mode */
+    const weights = counted.map(l => Math.max(0, l.amount)).concat(overage ? [overage] : []);
+    const shares = allocate(discount, weights);
+    counted.forEach((l, i) => { l.taxable = l.amount - (shares[i] || 0); });
+    let tax = 0;
+    const taxByRate = {};
+    const addTax = (base, r) => {
+      const v = pctOf(base, r);
+      const key = String(r);
+      taxByRate[key] = (taxByRate[key] || 0) + v;
+      tax += v;
+      return v;
+    };
+    if (mode === 'item') {
+      counted.forEach(l => { l.taxRate = pos(l.it.tax); l.tax = addTax(l.taxable, l.taxRate); });
+      if (overage) addTax(overage - (shares[counted.length] || 0), pos(counted[0] ? counted[0].it.tax : inv.taxRate));
+      lines.filter(l => l.optional).forEach(l => { l.taxRate = pos(l.it.tax); l.taxable = l.amount; l.tax = pctOf(l.amount, l.taxRate); });
+    } else if (mode === 'total') {
+      addTax(net, pos(inv.taxRate));
+    }
+
+    const noExtra = type === 'receipt';
+    const shipping = noExtra ? 0 : cents(pos(inv.shipping));
+    const insurance = type === 'commercial' ? cents(pos(x.insurance)) : 0;
+    const total = net + tax + shipping + insurance;
+
+    const withholding = type === 'freelance' ? pctOf(net, clampPct(x.withholding)) : 0;
+    const retention = type === 'progress' ? pctOf(net, clampPct(x.retention)) : 0;
+    const prevBilled = type === 'final' ? cents(pos(x.prevBilled)) : 0;
+    const payable = total - withholding - retention - prevBilled;
+
+    let advance = t.noAdvance ? 0 : cents(pos(inv.advance));
+    if (type === 'receipt') advance = cents(pos(x.received));
+    const balance = payable - advance;
+
+    const res = { lines, subtotal, discount, net, tax, taxByRate, taxMode: mode, shipping, insurance, total,
+      withholding, retention, prevBilled, payable, advance, balance, overage, overHours };
+    if (type === 'progress') {
+      res.contract = lines.reduce((a, l) => a + cents(pos(l.it.rate)), 0);
+      res.previous = lines.reduce((a, l) => a + pctOf(cents(pos(l.it.rate)), clampPct(l.it.prev)), 0);
+      res.toDate = lines.reduce((a, l) => a + pctOf(cents(pos(l.it.rate)), clampPct(l.it.cur)), 0);
+      res.remaining = res.contract - res.toDate;
+    }
+    if (type === 'hourly') res.hours = lines.reduce((a, l) => a + pos(l.it.qty), 0);
+    if (type === 'commercial') res.weight = lines.reduce((a, l) => a + pos(l.it.weight), 0);
+    if (type === 'quote') res.optionalSum = lines.filter(l => l.optional).reduce((a, l) => a + l.amount, 0);
+    return res;
+  }
+
+  /* ---------- formatting ---------- */
+  function formatMoney(c, code, style, symbol = true) {
+    const cur = CURRENCIES[code] || CURRENCIES.USD;
+    const lakh = style === 'lakh' || (style !== 'intl' && cur.lakh);
+    const s = (Math.abs(c) / 100).toLocaleString(lakh ? 'en-IN' : 'en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const sign = c < 0 ? '-' : '';
+    if (!symbol) return sign + s;
+    return sign + cur.sym + (/[A-Za-z]$/.test(cur.sym) ? ' ' : '') + s;
+  }
+
+  const ONES = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen'];
+  const TENS = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
+  function below1000(n) {
+    const out = [];
+    if (n >= 100) { out.push(ONES[Math.floor(n / 100)], 'Hundred'); n %= 100; }
+    if (n >= 20) out.push(TENS[Math.floor(n / 10)] + (n % 10 ? '-' + ONES[n % 10] : ''));
+    else if (n > 0) out.push(ONES[n]);
+    return out.join(' ');
+  }
+  function intWords(n, lakh) {
+    if (n === 0) return 'Zero';
+    const units = lakh ? [[1e7, 'Crore'], [1e5, 'Lakh'], [1e3, 'Thousand']] : [[1e12, 'Trillion'], [1e9, 'Billion'], [1e6, 'Million'], [1e3, 'Thousand']];
+    const out = [];
+    for (const [v, name] of units) {
+      if (n >= v) { out.push(intWords(Math.floor(n / v), lakh), name); n %= v; }
+    }
+    if (n > 0) out.push(below1000(n));
+    return out.join(' ');
+  }
+  function amountInWords(c, code, style) {
+    const cur = CURRENCIES[code] || CURRENCIES.USD;
+    const lakh = style === 'lakh' || (style !== 'intl' && !!cur.lakh);
+    const a = Math.abs(Math.round(c));
+    if (a > 99999999999999) return 'Amount too large to write in words';
+    const major = Math.floor(a / 100), minor = a % 100;
+    let s = (c < 0 ? 'Minus ' : '') + intWords(major, lakh) + ' ' + (major === 1 ? cur.major1 : cur.major);
+    if (minor) s += ' and ' + intWords(minor, false) + ' ' + (minor === 1 ? cur.minor1 : cur.minor);
+    return s + ' Only';
+  }
+
+  /* ---------- dates (local, never UTC) ---------- */
+  const pad = (n, w = 2) => String(n).padStart(w, '0');
+  const isoDate = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const parseDate = s => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ''); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; };
+  const addDays = (s, n) => { const d = parseDate(s); if (!d) return ''; d.setDate(d.getDate() + n); return isoDate(d); };
+  const daysBetween = (a, b) => Math.round((parseDate(b) - parseDate(a)) / 864e5);
+  function addMonths(s, n, anchorDay) {
+    const d = parseDate(s); if (!d) return '';
+    const day = anchorDay || d.getDate();
+    const t = new Date(d.getFullYear(), d.getMonth() + n, 1);
+    const last = new Date(t.getFullYear(), t.getMonth() + 1, 0).getDate();
+    t.setDate(Math.min(day, last));
+    return isoDate(t);
+  }
+  function nextDate(s, freq, anchorDay) {
+    if (freq === 'weekly') return addDays(s, 7);
+    if (freq === 'biweekly') return addDays(s, 14);
+    return addMonths(s, freq === 'quarterly' ? 3 : freq === 'yearly' ? 12 : 1, anchorDay);
+  }
+
+  function effectiveStatus(inv, today) {
+    if (inv.status === 'Sent' && !TYPES[inv.type].noDue && !TYPES[inv.type].nonPayable && inv.due && inv.due < today) return 'Overdue';
+    return inv.status;
+  }
+
+  function nextNumber(type, existing, year) {
+    const prefix = `${TYPES[type].prefix}-${year}-`;
+    let max = 0;
+    for (const n of existing) if (typeof n === 'string' && n.startsWith(prefix)) max = Math.max(max, parseInt(n.slice(prefix.length), 10) || 0);
+    return prefix + pad(max + 1, 4);
+  }
+
+  /* Totals per currency. Quotes and proformas are not money owed. */
+  function summarize(invoices, today) {
+    const out = {};
+    for (const inv of invoices) {
+      const t = TYPES[inv.type], r = compute(inv), st = effectiveStatus(inv, today);
+      const s = out[inv.currency] || (out[inv.currency] = { paid: 0, unpaid: 0, overdue: 0, credits: 0, receipts: 0 });
+      if (t.nonPayable) continue;
+      if (inv.type === 'receipt') { s.receipts += r.advance; continue; }
+      if (st === 'Draft') continue;
+      if (inv.type === 'credit') { s.credits += r.payable; continue; }
+      if (st === 'Paid') s.paid += r.payable;
+      else {
+        s.paid += Math.min(r.advance, r.payable);
+        s.unpaid += Math.max(0, r.balance);
+        if (st === 'Overdue') s.overdue += Math.max(0, r.balance);
+      }
+    }
+    return out;
+  }
+
+  const csvCell = v => {
+    let s = String(v ?? '');
+    if (/^[=+\-@\t\r]/.test(s) && !/^-?\d+(\.\d+)?$/.test(s)) s = "'" + s; /* block spreadsheet formula injection */
+    return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  };
+  const toCSV = rows => rows.map(r => r.map(csvCell).join(',')).join('\r\n');
+
+  const esc = v => String(v ?? '').replace(/[&<>"'`]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;', '`': '&#96;' }[c]));
+
+  return { CURRENCIES, TYPES, FREQ, num, pos, cents, compute, allocate, formatMoney, amountInWords, isoDate, parseDate, addDays, daysBetween, addMonths, nextDate, effectiveStatus, nextNumber, summarize, csvCell, toCSV, esc };
+})();
+if (typeof module !== 'undefined') module.exports = Core;
+</script>
+<script>
+/* ===== APP ===== */
+(() => {
+'use strict';
+const { CURRENCIES, TYPES, FREQ, compute, formatMoney, amountInWords, esc, num, isoDate, addDays, daysBetween, nextDate, effectiveStatus, nextNumber, summarize, toCSV, parseDate } = Core;
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const today = () => isoDate(new Date());
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+
+const TEMPLATES = { classic: 'Classic', modern: 'Modern', minimal: 'Minimal', bold: 'Bold', elegant: 'Elegant', stripe: 'Stripe', compact: 'Compact', corporate: 'Corporate' };
+const FONTS = {
+  sans: ['Modern Sans', 'system-ui, "Segoe UI", Roboto, Arial, sans-serif'],
+  serif: ['Georgia Serif', 'Georgia, "Times New Roman", serif'],
+  classic: ['Times', '"Times New Roman", Times, serif'],
+  verdana: ['Verdana', 'Verdana, Geneva, sans-serif'],
+  trebuchet: ['Trebuchet', '"Trebuchet MS", "Segoe UI", sans-serif'],
+  mono: ['Monospace', 'Consolas, "Courier New", monospace']
+};
+const STATUSES = ['Draft', 'Sent', 'Paid', 'Overdue'];
+const BIZ_KEYS = ['name', 'email', 'phone', 'address', 'taxId', 'website'];
+const CLIENT_KEYS = ['name', 'email', 'phone', 'address', 'taxId'];
+const EXTRA_KEYS = [...new Set(Object.values(TYPES).flatMap(t => t.fields.map(f => f.k)))];
+const ITEM_KEYS = ['desc', 'qty', 'rate', 'tax', 'code', 'origin', 'unit', 'weight', 'disc', 'date', 'prev', 'cur'];
+
+/* ---------- storage ---------- */
+const mem = {};
+let storageWarned = false;
+function load(key, fallback) {
+  try { const v = localStorage.getItem('ig.' + key); return v === null ? (key in mem ? mem[key] : fallback) : JSON.parse(v); }
+  catch { return key in mem ? mem[key] : fallback; }
+}
+function store(key, val) {
+  mem[key] = val;
+  try { localStorage.setItem('ig.' + key, JSON.stringify(val)); return true; }
+  catch {
+    if (!storageWarned) toast('Browser storage is full or blocked. Download a backup now.', true);
+    storageWarned = true; return false;
+  }
+}
+
+/* ---------- sanitising (stored and imported data is never trusted) ---------- */
+const str = (v, max = 2000) => (typeof v === 'string' || typeof v === 'number') ? String(v).slice(0, max) : '';
+const pick = (o, keys) => Object.fromEntries(keys.map(k => [k, str(o && o[k])]));
+const isAsset = v => typeof v === 'string' && /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(v) && v.length < 3e6;
+const dateOr = (v, d = '') => parseDate(v) ? v : d;
+const blankItem = (tax = '0') => ({ desc: '', qty: '1', rate: '', tax: String(tax), code: '', origin: '', unit: '', weight: '', disc: '', date: '', prev: '0', cur: '', optional: false });
+
+function normalize(o) {
+  o = o && typeof o === 'object' ? o : {};
+  const type = Object.hasOwn(TYPES, o.type) ? o.type : 'standard';
+  const items = (Array.isArray(o.items) ? o.items : []).slice(0, 500).map(it => ({ ...pick(it, ITEM_KEYS), optional: !!(it && it.optional) }));
+  const rec = o.schedule && typeof o.schedule === 'object' && parseDate(o.schedule.nextDate) ? {
+    nextDate: o.schedule.nextDate, freq: Object.hasOwn(FREQ, o.schedule.freq) ? o.schedule.freq : 'monthly',
+    endDate: dateOr(o.schedule.endDate), anchorDay: Math.min(31, Math.max(1, parseInt(o.schedule.anchorDay, 10) || 1)), active: !!o.schedule.active
+  } : null;
+  const inv = {
+    id: str(o.id, 40).replace(/[^a-z0-9]/gi, '') || uid(), type, number: str(o.number, 60), autoNumber: o.autoNumber !== false,
+    issue: dateOr(o.issue, today()), due: dateOr(o.due), status: STATUSES.includes(o.status) ? o.status : 'Draft',
+    currency: Object.hasOwn(CURRENCIES, o.currency) ? o.currency : 'PKR', numberStyle: ['auto', 'intl', 'lakh'].includes(o.numberStyle) ? o.numberStyle : 'auto',
+    biz: pick(o.biz, BIZ_KEYS), client: pick(o.client, CLIENT_KEYS), extra: pick(o.extra, EXTRA_KEYS),
+    items: items.length ? items : [blankItem()],
+    taxMode: ['none', 'total', 'item'].includes(o.taxMode) ? o.taxMode : 'total', taxRate: str(o.taxRate ?? '0', 20), taxLabel: str(o.taxLabel || 'Tax', 30),
+    discountType: o.discountType === 'fixed' ? 'fixed' : 'percent', discountValue: str(o.discountValue, 20), shipping: str(o.shipping, 20), advance: str(o.advance, 20),
+    notes: str(o.notes, 4000), terms: str(o.terms, 4000), bank: str(o.bank, 2000), qr: str(o.qr, 500),
+    logo: /^a[a-z0-9]+$/.test(o.logo) ? o.logo : '', signature: /^a[a-z0-9]+$/.test(o.signature) ? o.signature : '',
+    template: Object.hasOwn(TEMPLATES, o.template) ? o.template : 'classic', accent: /^#[0-9a-f]{6}$/i.test(o.accent) ? o.accent : '#6d28d9',
+    font: Object.hasOwn(FONTS, o.font) ? o.font : 'sans', schedule: rec, updated: num(o.updated) || Date.now()
+  };
+  if (!inv.extra.supply) inv.extra.supply = 'split';
+  if (!inv.extra.freq) inv.extra.freq = 'monthly';
+  if (!inv.extra.method) inv.extra.method = 'Cash';
+  if (!inv.extra.docLabel) inv.extra.docLabel = 'QUOTATION';
+  return inv;
+}
+
+let invoices = (load('invoices', []) || []).map(normalize);
+let clients = (load('clients', []) || []).map(c => ({ id: str(c.id, 40), ...pick(c, CLIENT_KEYS) }));
+let library = (load('items', []) || []).map(i => ({ id: str(i.id, 40), ...pick(i, ['desc', 'rate', 'tax', 'code', 'unit']) }));
+let assets = Object.fromEntries(Object.entries(load('assets', {}) || {}).filter(([k, v]) => /^a[a-z0-9]+$/.test(k) && isAsset(v)));
+let defaults = load('defaults', null);
+let cur;
+let dirty = false;
+
+/* images are stored once and referenced by id, so saved invoices stay small */
+function putAsset(dataUrl) {
+  let id = Object.keys(assets).find(k => assets[k] === dataUrl);
+  if (!id) { id = 'a' + uid(); assets[id] = dataUrl; store('assets', assets); }
+  return id;
+}
+function gcAssets() {
+  const used = new Set([...invoices, cur, defaults].filter(Boolean).flatMap(i => [i.logo, i.signature]));
+  for (const k of Object.keys(assets)) if (!used.has(k)) delete assets[k];
+  store('assets', assets);
+}
+
+const numbers = () => invoices.filter(i => i.id !== cur?.id).map(i => i.number);
+function newInvoice(type = 'standard') {
+  const d = defaults || {};
+  const t = TYPES[type];
+  const inv = normalize({ ...d, id: uid(), type, items: [], client: {}, extra: {}, status: 'Draft', issue: today(), schedule: null, updated: Date.now() });
+  inv.due = t.noDue ? '' : addDays(inv.issue, 14);
+  inv.number = nextNumber(type, invoices.map(i => i.number), new Date().getFullYear());
+  applyTypeDefaults(inv);
+  return inv;
+}
+function applyTypeDefaults(inv) {
+  const t = TYPES[inv.type];
+  if (t.taxMode) inv.taxMode = t.taxMode;
+  if (inv.type === 'quote' && !inv.extra.validUntil) inv.extra.validUntil = addDays(inv.issue, 30);
+  if (inv.type === 'receipt') inv.status = 'Paid';
+  if (t.noDue) inv.due = ''; else if (!inv.due) inv.due = addDays(inv.issue, 14);
+}
+
+/* ---------- UI helpers ---------- */
+function toast(msg, bad) {
+  const el = document.createElement('div');
+  el.className = 'toast' + (bad ? ' bad' : ''); el.textContent = msg;
+  $('#toasts').append(el);
+  while ($('#toasts').children.length > 3) $('#toasts').firstElementChild.remove();
+  setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 280); }, bad ? 5000 : 2800);
+}
+function modal(title, bodyHtml, actions) {
+  return new Promise(resolve => {
+    const prev = document.activeElement;
+    const o = document.createElement('div');
+    o.className = 'overlay';
+    o.innerHTML = `<div class="card modal" role="dialog" aria-modal="true" aria-label="${esc(title)}"><h3>${esc(title)}</h3><div>${bodyHtml}</div><div class="row">${actions.map((a, i) => `<button type="button" class="btn ${a.cls || ''}" data-i="${i}">${esc(a.label)}</button>`).join('')}</div></div>`;
+    const close = value => {
+      document.removeEventListener('keydown', key);
+      o.classList.add('out'); setTimeout(() => o.remove(), reduced.matches ? 0 : 180);
+      prev?.focus?.({ preventScroll: true }); resolve(value);
+    };
+    const key = e => {
+      if (e.key === 'Escape') close(null);
+      if (e.key === 'Tab') {
+        const f = $$('button,input,select,textarea', o).filter(x => !x.disabled);
+        if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f.at(-1).focus(); }
+        else if (!e.shiftKey && document.activeElement === f.at(-1)) { e.preventDefault(); f[0].focus(); }
+      }
+    };
+    o.addEventListener('click', async e => {
+      if (e.target === o) return close(null);
+      const b = e.target.closest('button[data-i]');
+      if (b) { const a = actions[b.dataset.i]; close(a.get ? a.get(o) : a.value); }
+    });
+    document.addEventListener('keydown', key);
+    document.body.append(o);
+    actions.forEach(a => a.init?.(o));
+    ($('input,canvas', o) || $('button', o)).focus();
+  });
+}
+const confirmBox = (title, text, ok = 'Delete') => modal(title, `<p>${esc(text)}</p>`, [{ label: 'Cancel', value: false }, { label: ok, cls: 'primary', value: true }]);
+
+function chooseSaved(title, list, name) {
+  if (!list.length) { toast('Nothing saved yet', true); return Promise.resolve(null); }
+  return modal(title, `<select aria-label="${esc(title)}">${list.map(v => `<option value="${esc(v.id)}">${esc(v[name])}</option>`).join('')}</select>`,
+    [{ label: 'Cancel', value: null }, { label: 'Delete', cls: 'primary', get: o => $('select', o).value }]);
+}
+
+function download(name, blob) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+const safeName = s => (s || 'invoice').replace(/[^\p{L}\p{N}._ -]+/gu, '-').slice(0, 60);
+
+/* ---------- colour ---------- */
+const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const lum = h => { const [r, g, b] = rgb(h).map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * r + .7152 * g + .0722 * b; };
+const mix = (h, to, k) => '#' + rgb(h).map((v, i) => Math.round(v + (rgb(to)[i] - v) * k).toString(16).padStart(2, '0')).join('');
+function palette(a) {
+  const on = 1.05 / (lum(a) + .05) >= (lum(a) + .05) / .05 ? '#ffffff' : '#000000';
+  let at = a; while (1.05 / (lum(at) + .05) < 4.5) at = mix(at, '#000000', .1);
+  return { a, at, on, tint: mix(a, '#ffffff', .93) };
+}
+
+/* ---------- invoice document ---------- */
+const fmtDate = s => { const d = parseDate(s); return d ? d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : ''; };
+function qrImg(text) {
+  if (!text.trim() || typeof qrcode !== 'function') return '';
+  try {
+    qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8'];
+    const q = qrcode(0, 'M'); q.addData(text); q.make();
+    return `<img class="qr" alt="Payment QR code" src="${q.createDataURL(5, 8)}">`;
+  } catch { return ''; }
+}
+const titleOf = inv => inv.type === 'quote' ? inv.extra.docLabel : TYPES[inv.type].title;
+const taxName = inv => inv.type === 'tax' ? ({ split: 'GST', igst: 'IGST', gst: 'GST', vat: 'VAT', sales: 'Sales Tax' }[inv.extra.supply] || 'Tax') : (inv.taxLabel || 'Tax');
+
+/* one list of total rows, shared by the document, the editor and CSV */
+function totalRows(inv, r) {
+  const rows = [], t = TYPES[inv.type], tn = taxName(inv);
+  const add = (label, c, cls = '') => rows.push({ label, c, cls });
+  if (inv.type === 'progress') { add('Contract total', r.contract); add('Previously billed', r.previous); add('Balance to complete', r.remaining); add('Work this period', r.subtotal); }
+  else {
+    if (r.overage) add(`Overage (${+r.overHours.toFixed(2)} h)`, r.overage);
+    add('Subtotal', r.subtotal);
+  }
+  if (r.discount) add(inv.discountType === 'percent' ? `Discount (${num(inv.discountValue)}%)` : 'Discount', -r.discount);
+  Object.entries(r.taxByRate).filter(([rate, v]) => v || +rate).forEach(([rate, v]) => {
+    if (inv.type === 'tax' && inv.extra.supply === 'split') {
+      const half = Math.round(v / 2);
+      add(`CGST (${+(rate / 2).toFixed(3)}%)`, half); add(`SGST (${+(rate / 2).toFixed(3)}%)`, v - half);
+    } else add(`${tn} (${+rate}%)`, v);
+  });
+  if (r.shipping) add(t.shipLabel || 'Shipping', r.shipping);
+  if (r.insurance) add('Insurance', r.insurance);
+  const totalLabel = { credit: 'Total credit', debit: 'Total debit', receipt: 'Total amount', quote: 'Estimated total' }[inv.type] || 'Total';
+  add(totalLabel, r.total, 'g');
+  if (r.withholding) add(`Withholding tax (${num(inv.extra.withholding)}%)`, -r.withholding);
+  if (r.retention) add(`Retention (${num(inv.extra.retention)}%)`, -r.retention);
+  if (r.prevBilled) add('Previously billed', -r.prevBilled);
+  if (inv.type === 'receipt') { add('Amount received', r.advance); add('Balance remaining', r.balance, 'due'); }
+  else if (inv.type === 'credit') add('Credit amount', r.payable, 'due');
+  else if (inv.type === 'quote') { if (r.optionalSum) add('Optional extras (before tax)', r.optionalSum); }
+  else {
+    if (r.advance) add('Advance paid', -r.advance);
+    if (inv.status === 'Paid') { add('Paid', -r.balance); add('Balance due', 0, 'due'); }
+    else add(inv.type === 'proforma' ? 'Amount payable' : 'Balance due', r.balance, 'due');
+  }
+  return rows;
+}
+const dueAmount = (inv, r) => inv.type === 'receipt' ? r.advance : (inv.type === 'quote' || inv.type === 'credit') ? r.payable : inv.status === 'Paid' ? r.payable : r.balance;
+
+function tableCols(inv, r) {
+  const t = TYPES[inv.type], m = c => formatMoney(c, inv.currency, inv.numberStyle, false);
+  const cols = [{ h: '#', v: (l, i) => i + 1 }];
+  for (const f of t.cols) {
+    if (f.t === 'check') continue;
+    const col = { h: f.k === 'weight' ? 'Net kg' : f.l, n: f.t === 'num' || f.t === 'money', d: f.k === 'desc' };
+    col.v = l => {
+      const v = l.it[f.k];
+      if (f.k === 'desc') return esc(v) + (l.optional ? ' <span class="tag">(OPTIONAL)</span>' : '');
+      if (f.t === 'money') return m(Core.cents(v));
+      if (f.t === 'date') return fmtDate(v);
+      if (f.t === 'num') return v === '' ? (f.k === 'disc' ? '0' : '') : esc(num(v));
+      return esc(v);
+    };
+    cols.push(col);
+  }
+  if (r.taxMode === 'item') {
+    if (inv.type === 'tax') cols.push({ h: 'Taxable', n: 1, v: l => m(l.taxable) });
+    cols.push({ h: taxName(inv) + ' %', n: 1, v: l => +(l.taxRate || 0) });
+    if (inv.type === 'tax') cols.push({ h: 'Tax amt', n: 1, v: l => m(l.tax) });
+  }
+  if (inv.type !== 'receipt') cols.push({ h: inv.type === 'progress' ? 'This period' : 'Amount', n: 1, v: l => m(l.amount) });
+  return cols;
+}
+
+function renderInvoice(inv, template = inv.template) {
+  const t = TYPES[inv.type], r = compute(inv), x = inv.extra, p = palette(inv.accent);
+  const money = c => formatMoney(c, inv.currency, inv.numberStyle);
+  const lines = (arr) => arr.filter(Boolean).map(v => `<div>${v}</div>`).join('');
+  const party = (o) => `<div class="bname">${esc(o.name) || '—'}</div><div class="muted">${lines([
+    o.address && `<span class="pre">${esc(o.address)}</span>`, esc(o.email), esc(o.phone), o.taxId && 'Tax ID: ' + esc(o.taxId), o.website && esc(o.website)])}</div>`;
+  const status = effectiveStatus(inv, today());
+  const meta = [['Issue date', fmtDate(inv.issue)]];
+  if (!t.noDue) meta.push(['Due date', fmtDate(inv.due)]);
+  meta.push(['Currency', inv.currency]);
+  for (const f of t.fields) {
+    if (['docLabel', 'insurance', 'withholding', 'retention', 'prevBilled', 'received', 'supply', 'overRate', 'endDate'].includes(f.k)) continue;
+    const v = x[f.k];
+    if (!v) continue;
+    meta.push([f.l, f.t === 'date' ? fmtDate(v) : f.t === 'select' ? esc(f.o[v] || v) : esc(v)]);
+  }
+  if (inv.type === 'tax') meta.push(['Tax structure', { split: 'CGST + SGST', igst: 'IGST', gst: 'GST', vat: 'VAT', sales: 'Sales Tax' }[x.supply]]);
+  if (inv.type === 'recurring') meta.push(['Next invoice', fmtDate(nextDate(inv.issue, x.freq, parseDate(inv.issue)?.getDate()))]);
+  if (inv.type === 'hourly') meta.push(['Total hours', +r.hours.toFixed(2)]);
+  if (inv.type === 'commercial' && r.weight) meta.push(['Total net weight', +r.weight.toFixed(3) + ' kg']);
+
+  const cols = tableCols(inv, r);
+  const overRow = r.overage ? `<tr><td></td><td class="d" colspan="${cols.length - 2}">Overage: ${+r.overHours.toFixed(2)} h × ${money(Core.cents(x.overRate))}</td><td class="n">${formatMoney(r.overage, inv.currency, inv.numberStyle, false)}</td></tr>` : '';
+  const wordsAmount = dueAmount(inv, r);
+  const sig = assets[inv.signature];
+  const paySide = !t.noPay && (inv.bank || inv.qr);
+  return `<div class="inv t-${template}" style="font-family:${esc(FONTS[inv.font][1])};--a:${p.a};--at:${p.at};--on:${p.on};--tint:${p.tint}">
+  <div class="ih keep">
+    <div>${assets[inv.logo] ? `<img class="ilogo" alt="Logo" src="${assets[inv.logo]}">` : ''}${party(inv.biz)}</div>
+    <div class="r"><h1>${esc(titleOf(inv))}</h1><div><b># ${esc(inv.number)}</b></div><div class="stamp ${status}">${status}</div></div>
+  </div>
+  <div class="parties keep">
+    <div><h4>${inv.type === 'receipt' ? 'Received from' : inv.type === 'quote' ? 'Prepared for' : inv.type === 'commercial' ? 'Consignee / Buyer' : inv.type === 'credit' ? 'Credit to' : 'Bill to'}</h4>${party(inv.client)}</div>
+  </div>
+  <div class="meta keep">${meta.map(([k, v]) => `<div><span>${esc(k)}</span>${v || '—'}</div>`).join('')}</div>
+  <table class="items"><thead><tr>${cols.map(c => `<th class="${c.n ? 'n' : ''}">${esc(c.h)}</th>`).join('')}</tr></thead>
+  <tbody>${r.lines.map((l, i) => `<tr>${cols.map(c => `<td class="${c.n ? 'n' : c.d ? 'd' : ''}">${c.v(l, i)}</td>`).join('')}</tr>`).join('')}${overRow}</tbody></table>
+  <div class="after">
+    <div class="left">
+      ${paySide ? `<div class="block keep">${inv.bank ? `<h4>Payment details</h4><div class="pre">${esc(inv.bank)}</div>` : ''}${inv.qr ? qrImg(inv.qr) : ''}</div>` : ''}
+      ${inv.notes ? `<div class="block keep"><h4>Notes</h4><div class="pre">${esc(inv.notes)}</div></div>` : ''}
+      ${inv.terms ? `<div class="block keep"><h4>Terms &amp; conditions</h4><div class="pre">${esc(inv.terms)}</div></div>` : ''}
+      ${t.note ? `<div class="block keep muted">${t.note}</div>` : ''}
+    </div>
+    <div class="tot keep">${totalRows(inv, r).map(o => `<div class="${o.cls}"><span>${esc(o.label)}</span><span>${money(o.c)}</span></div>`).join('')}
+      <div class="words">${esc(amountInWords(wordsAmount, inv.currency, inv.numberStyle))}</div></div>
+  </div>
+  <div class="sign keep">
+    <div>${t.accept ? '<div class="s"><div style="height:44px"></div><div class="l">Accepted by (name, signature, date)</div></div>' : ''}</div>
+    <div class="s">${sig ? `<img alt="Signature" src="${sig}">` : '<div style="height:44px"></div>'}<div class="l">Authorised signature</div></div>
+  </div></div>`;
+}
+
+/* ---------- editor ---------- */
+const getPath = p => p.split('.').reduce((o, k) => o?.[k], cur);
+const setPath = (p, v) => { const k = p.split('.'); const last = k.pop(); k.reduce((o, x) => o[x], cur)[last] = v; };
+
+function control(path, label, type = 'text', opts, attrs = '', cls = '') {
+  const v = getPath(path) ?? '';
+  let el;
+  if (type === 'select') el = `<select data-bind="${path}" ${attrs}>${Object.entries(opts).map(([k, n]) => `<option value="${esc(k)}" ${k === v ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>`;
+  else if (type === 'textarea') el = `<textarea data-bind="${path}" ${attrs}>${esc(v)}</textarea>`;
+  else if (type === 'check') return `<label class="f ${cls}">${esc(label)}<br><input type="checkbox" data-bind="${path}" ${v ? 'checked' : ''}></label>`;
+  else {
+    const numeric = type === 'num' || type === 'money';
+    el = `<input type="${numeric ? 'number' : type}" ${numeric ? 'min="0" step="any" inputmode="decimal"' : ''} data-bind="${path}" value="${esc(v)}" ${attrs}>`;
+  }
+  return `<label class="f ${cls}">${esc(label)}${el}</label>`;
+}
+const card = (title, body, extra = '') => `<div class="card"><h3>${title}${extra}</h3>${body}</div>`;
+const btn = (act, label, attrs = '', cls = '') => `<button type="button" class="btn sm ${cls}" data-act="${act}" ${attrs}>${label}</button>`;
+const obj = list => Object.fromEntries(list.map(v => [v, v]));
+
+function assetControl(key, label) {
+  const a = assets[cur[key]];
+  return `<div><label class="f">${label}<input type="file" accept="image/*" data-upload="${key}"></label>
+  <div class="row" style="margin-top:6px">${a ? `<img class="thumb" src="${a}" alt="${label}">${btn('removeAsset', 'Remove', `data-key="${key}"`, 'danger')}` : ''}${key === 'signature' ? btn('drawSig', '✍️ Draw') : ''}</div></div>`;
+}
+
+function itemHtml(it, i) {
+  const t = TYPES[cur.type];
+  const fields = t.cols.map(f => control(`items.${i}.${f.k}`, f.l, f.t, null, '', f.k === 'desc' ? 'wide' : ''));
+  if (cur.taxMode === 'item' && cur.type !== 'receipt') fields.push(control(`items.${i}.tax`, `${taxName(cur)} %`, 'num'));
+  const n = cur.items.length;
+  return `<div class="item" data-i="${i}"><div class="fields">${fields.join('')}</div><div class="foot"><div class="row">
+    ${btn('up', '↑', `aria-label="Move item up" ${i ? '' : 'disabled'}`)}${btn('down', '↓', `aria-label="Move item down" ${i < n - 1 ? '' : 'disabled'}`)}
+    ${btn('dup', 'Duplicate')}${btn('saveItem', '⭐ Save item')}${btn('delItem', 'Remove', '', 'danger')}</div><span class="amt"></span></div></div>`;
+}
+
+function renderForm() {
+  const t = TYPES[cur.type], f = $('#form');
+  const curs = Object.fromEntries(Object.keys(CURRENCIES).map(k => [k, `${k} – ${CURRENCIES[k].major}`]));
+  const party = (who, keys) => keys.map(k => control(`${who}.${k}`, { name: 'Name', email: 'Email', phone: 'Phone', address: 'Address', taxId: 'Tax ID / NTN / GSTIN', website: 'Website' }[k],
+    k === 'address' ? 'textarea' : k === 'email' ? 'email' : 'text', null, 'maxlength="300"', k === 'address' ? 'span' : '')).join('');
+  const pickList = (id, label, list, name) => `<div class="row" style="margin-bottom:10px"><select id="${id}" class="grow" aria-label="${label}"><option value="">${list.length ? label : 'Nothing saved yet'}</option>${list.map(c => `<option value="${esc(c.id)}">${esc(c[name])}</option>`).join('')}</select>`;
+
+  f.innerHTML =
+    card('Details', `<div class="grid">
+      <label class="f">Number<input data-bind="number" value="${esc(cur.number)}" maxlength="60"></label>
+      ${control('issue', 'Issue date', 'date')}${t.noDue ? '' : control('due', 'Due date', 'date')}
+      ${control('status', 'Status', 'select', obj(STATUSES))}
+      ${control('currency', 'Currency', 'select', curs)}
+      ${control('numberStyle', 'Number style', 'select', { auto: 'Auto', intl: '1,000,000', lakh: '10,00,000 (lakh)' })}
+      ${t.fields.map(x => control(`extra.${x.k}`, x.l, x.t, x.o)).join('')}</div>`, btn('autoNumber', 'Auto number')) +
+    card('Your business', `<div class="grid">${party('biz', BIZ_KEYS)}<div class="span">${assetControl('logo', 'Logo')}</div></div>`, btn('saveDefaults', 'Save as my defaults')) +
+    card('Client', `${pickList('clientSel', 'Load a saved client…', clients, 'name')}${btn('delClient', 'Delete saved', '', 'danger')}</div><div class="grid">${party('client', CLIENT_KEYS)}</div>`, btn('saveClient', 'Save client')) +
+    card('Line items', `${pickList('libSel', 'Add a saved item…', library, 'desc')}${btn('delLib', 'Delete saved', '', 'danger')}</div>
+      <div id="items">${cur.items.map(itemHtml).join('')}</div>${btn('addItem', '+ Add item', '', 'primary')}<span class="err" id="itemsErr"></span>`) +
+    card('Tax, discount and totals', `<div class="grid">
+      ${cur.type === 'receipt' ? '' : `
+      ${control('taxMode', 'Tax applies', 'select', { none: 'No tax', total: 'On total', item: 'Per item' })}
+      ${cur.taxMode === 'total' ? control('taxRate', 'Tax rate %', 'num') : ''}
+      ${cur.type === 'tax' || cur.taxMode === 'none' ? '' : control('taxLabel', 'Tax name')}`}
+      ${control('discountType', 'Discount type', 'select', { percent: 'Percent %', fixed: 'Fixed amount' })}
+      ${control('discountValue', 'Discount', 'num')}
+      ${cur.type === 'receipt' ? '' : control('shipping', t.shipLabel || 'Shipping', 'money')}
+      ${t.noAdvance ? '' : control('advance', 'Advance paid', 'money')}</div><div class="sums" id="sums"></div>
+      <p class="hint">Discount applies before tax. Shipping is not taxed.</p>`) +
+    card('Payment, notes and signature', `<div class="grid">
+      ${t.noPay ? '' : control('bank', 'Bank / payment details', 'textarea', null, 'maxlength="2000"', 'span') + control('qr', 'Payment QR content (link, IBAN, account or UPI text)', 'text', null, 'maxlength="500"', 'span')}
+      ${control('notes', 'Notes', 'textarea', null, 'maxlength="4000"', 'span')}${control('terms', 'Terms', 'textarea', null, 'maxlength="4000"', 'span')}
+      <div class="span">${assetControl('signature', 'Signature')}</div></div>`);
+
+  $('#editorTitle').textContent = `${t.name} editor`;
+  updateTotals();
+}
+
+let shown = 0, raf = 0;
+function updateTotals() {
+  const r = compute(cur), money = c => formatMoney(c, cur.currency, cur.numberStyle);
+  $$('#items .item').forEach(el => { const l = r.lines[el.dataset.i]; if (l) $('.amt', el).textContent = money(l.amount) + (l.optional ? ' (optional)' : ''); });
+  const box = $('#sums'); if (!box) return;
+  const rows = totalRows(cur, r);
+  box.innerHTML = rows.map((o, i) => `<div class="${i === rows.length - 1 ? 'big' : ''}"><span>${esc(o.label)}</span><span>${money(o.c)}</span></div>`).join('');
+  const target = rows.at(-1).c, from = shown, out = $('.big span:last-child', box), t0 = performance.now();
+  shown = target; cancelAnimationFrame(raf);
+  if (reduced.matches || from === target) return;
+  out.textContent = money(from);
+  const step = now => {
+    const k = Math.min(1, Math.max(0, (now - t0) / 350));
+    out.textContent = money(Math.round(from + (target - from) * (1 - (1 - k) ** 3)));
+    if (k < 1) raf = requestAnimationFrame(step);
+  };
+  raf = requestAnimationFrame(step);
+}
+
+let previewTimer;
+function renderPreview() {
+  clearTimeout(previewTimer);
+  previewTimer = setTimeout(() => { $('#scaler').innerHTML = renderInvoice(cur); fitPreview(); }, 80);
+}
+function fitPreview() {
+  const box = $('#paperbox'), sc = $('#scaler'), inv = sc.firstElementChild;
+  if (!inv || !box.clientWidth) return;
+  const k = Math.min(1, (box.clientWidth - 26) / 794);
+  inv.style.transform = `scale(${k})`;
+  sc.style.width = 794 * k + 'px';
+  sc.style.height = inv.offsetHeight * k + 'px';
+}
+
+function changed() {
+  dirty = true;
+  store('current', cur);
+  updateTotals(); renderPreview();
+}
+function refresh() { renderForm(); renderTypes(); renderPreview(); renderStyle(); store('current', cur); }
+
+/* ---------- types, style, gallery ---------- */
+function renderTypes() {
+  $('#typeGrid').innerHTML = Object.entries(TYPES).map(([k, t]) => `<button type="button" class="type" data-act="type" data-type="${k}" aria-pressed="${cur.type === k}"><em>${t.icon}</em><b>${t.name}</b><small>${t.hint}</small></button>`).join('');
+}
+function switchType(type) {
+  if (type === cur.type) return;
+  const old = TYPES[cur.type], t = TYPES[type];
+  if (old.taxMode && !t.taxMode) cur.taxMode = 'total';
+  if (cur.type === 'receipt') { cur.status = 'Draft'; cur.items.forEach(i => { i.qty = i.qty || '1'; }); }
+  const wasSaved = invoices.some(i => i.id === cur.id);
+  if (wasSaved) { cur.id = uid(); cur.autoNumber = true; toast('Made a new copy, so the saved invoice stays unchanged'); }
+  cur.type = type; cur.schedule = null;
+  if (cur.autoNumber) cur.number = nextNumber(type, numbers(), new Date().getFullYear());
+  applyTypeDefaults(cur);
+  dirty = true; refresh();
+}
+
+const SAMPLE = () => normalize({ type: 'standard', number: 'INV-0001', biz: { name: 'Your Business', address: 'Street, City' }, client: { name: 'Client Name', address: 'Client address' },
+  items: [{ desc: 'Design work', qty: '2', rate: '150' }, { desc: 'Hosting setup', qty: '1', rate: '80' }, { desc: 'Support', qty: '3', rate: '40' }], currency: 'USD', due: addDays(today(), 14), notes: 'Thank you for your business.' });
+
+function renderStyle() {
+  $('#styleBar').innerHTML = `<label class="f grow">Accent colour<input type="color" data-bind="accent" value="${cur.accent}"></label>
+    <div class="row">${['#6d28d9', '#a855f7', '#2563eb', '#0f766e', '#be123c', '#b45309', '#111827'].map(c => `<button type="button" class="btn sm" data-act="accent" data-c="${c}" aria-label="Accent ${c}" style="background:${c};width:34px"></button>`).join('')}</div>
+    <label class="f grow">Font${`<select data-bind="font">${Object.entries(FONTS).map(([k, v]) => `<option value="${k}" ${k === cur.font ? 'selected' : ''}>${v[0]}</option>`).join('')}</select>`}</label>`;
+  renderGallery();
+}
+function renderGallery() {
+  const s = SAMPLE(); s.accent = cur.accent; s.font = cur.font;
+  $('#gallery').innerHTML = Object.entries(TEMPLATES).map(([k, n]) => `<button type="button" class="tpl" data-act="template" data-t="${k}" aria-pressed="${cur.template === k}"><div class="mini" aria-hidden="true">${renderInvoice(s, k)}</div>${n}</button>`).join('');
+  fitMinis();
+}
+function fitMinis() { $$('.mini').forEach(m => { m.firstElementChild.style.transform = `scale(${m.clientWidth / 794})`; }); }
+
+/* ---------- validation ---------- */
+function validate() {
+  const errs = [], t = TYPES[cur.type];
+  const need = (path, msg) => { if (!String(getPath(path) ?? '').trim()) errs.push([path, msg]); };
+  need('number', 'Enter a number'); need('issue', 'Choose the issue date');
+  need('biz.name', 'Enter your business name'); need('client.name', 'Enter the client name');
+  for (const p of ['biz.email', 'client.email']) { const v = getPath(p); if (v && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) errs.push([p, 'Enter a valid email']); }
+  if (!t.noDue) { need('due', 'Choose the due date'); if (cur.due && cur.issue && cur.due < cur.issue) errs.push(['due', 'Due date is before issue date']); }
+  (t.required || []).forEach(k => need(`extra.${k}`, 'Required for this type'));
+  if (cur.type === 'tax') need('biz.taxId', 'A tax invoice needs your Tax ID');
+  for (const [a, b] of [['extra.from', 'extra.to']]) if (cur.extra.from && cur.extra.to && getPath(b) < getPath(a)) errs.push([b, 'End date is before start date']);
+  if (cur.type === 'quote' && cur.extra.validUntil && cur.extra.validUntil < cur.issue) errs.push(['extra.validUntil', 'Date is before issue date']);
+  cur.items.forEach((it, i) => {
+    need(`items.${i}.desc`, 'Describe this item');
+    if (cur.type === 'progress') {
+      need(`items.${i}.rate`, 'Enter the value'); need(`items.${i}.cur`, 'Enter % complete');
+      if (num(it.cur) > 100) errs.push([`items.${i}.cur`, 'Maximum is 100']);
+      if (num(it.cur) < num(it.prev)) errs.push([`items.${i}.cur`, 'Lower than previous %']);
+    } else {
+      need(`items.${i}.rate`, 'Enter an amount');
+      if (cur.type !== 'receipt' && !(num(it.qty) > 0)) errs.push([`items.${i}.qty`, 'Must be more than 0']);
+    }
+    for (const k of ['rate', 'qty', 'tax', 'weight', 'prev']) if (num(it[k]) < 0) errs.push([`items.${i}.${k}`, 'Cannot be negative']);
+    if (num(it.disc) > 100 || num(it.disc) < 0) errs.push([`items.${i}.disc`, '0 to 100']);
+  });
+  for (const p of ['taxRate', 'discountValue', 'shipping', 'advance', 'extra.insurance', 'extra.withholding', 'extra.retention', 'extra.prevBilled', 'extra.received', 'extra.usedHours', 'extra.incHours', 'extra.overRate'])
+    if (num(getPath(p)) < 0) errs.push([p, 'Cannot be negative']);
+  if (cur.discountType === 'percent' && num(cur.discountValue) > 100) errs.push(['discountValue', 'Maximum is 100%']);
+  const r = compute(cur);
+  if (cur.discountType === 'fixed' && Core.cents(cur.discountValue) > r.subtotal) errs.push(['discountValue', 'Larger than the subtotal']);
+  if (r.payable < 0) errs.push([cur.type === 'final' ? 'extra.prevBilled' : 'discountValue', 'Deductions exceed the total']);
+  else if (!t.noAdvance && r.advance > r.payable) errs.push(['advance', 'More than the amount payable']);
+  if (invoices.some(i => i.id !== cur.id && i.number.trim().toLowerCase() === cur.number.trim().toLowerCase())) errs.push(['number', 'This number is already used']);
+  if (cur.qr && typeof qrcode === 'function' && !qrImg(cur.qr)) errs.push(['qr', 'Text is too long for a QR code']);
+  return errs;
+}
+function checkForm() {
+  $$('#form .err').forEach(e => e.id !== 'itemsErr' && e.remove());
+  $$('#form .invalid').forEach(e => { e.classList.remove('invalid'); e.removeAttribute('aria-invalid'); });
+  const errs = validate();
+  errs.forEach(([p, msg]) => {
+    const el = $(`#form [data-bind="${p}"]`); if (!el) return;
+    el.classList.add('invalid'); el.setAttribute('aria-invalid', 'true');
+    if (!el.parentElement.querySelector('.err')) el.insertAdjacentHTML('afterend', `<span class="err">${esc(msg)}</span>`);
+  });
+  if (errs.length) {
+    setTab('edit');
+    const first = $('#form .invalid');
+    first?.scrollIntoView({ block: 'center' }); first?.focus({ preventScroll: true });
+    toast(`Please fix: ${errs[0][1]}${errs.length > 1 ? ` (+${errs.length - 1} more)` : ''}`, true);
+  }
+  return !errs.length;
+}
+
+/* ---------- save, recurring, dashboard ---------- */
+function save() {
+  if (!checkForm()) return false;
+  cur.updated = Date.now();
+  if (cur.type === 'recurring') {
+    const old = cur.schedule;
+    const anchor = parseDate(cur.issue).getDate();
+    const next = nextDate(cur.issue, cur.extra.freq, anchor);
+    const stopped = old && !old.active;
+    cur.schedule = { nextDate: next, freq: cur.extra.freq, endDate: cur.extra.endDate, anchorDay: anchor,
+      active: !stopped && (!cur.extra.endDate || next <= cur.extra.endDate) };
+  } else cur.schedule = null;
+  const copy = normalize(structuredClone(cur));
+  const i = invoices.findIndex(v => v.id === cur.id);
+  if (i >= 0) invoices[i] = copy; else invoices.unshift(copy);
+  const ok = store('invoices', invoices) && store('current', cur);
+  dirty = false; gcAssets(); renderDashboard();
+  if (ok) toast(`Saved ${cur.number}`);
+  return true;
+}
+
+function createNext(id) {
+  const src = invoices.find(i => i.id === id);
+  if (!src?.schedule) return;
+  const s = src.schedule, issue = s.nextDate;
+  const copy = normalize(structuredClone(src));
+  copy.id = uid(); copy.issue = issue; copy.status = 'Draft'; copy.advance = ''; copy.updated = Date.now();
+  copy.due = src.due ? addDays(issue, Math.max(0, daysBetween(src.issue, src.due))) : '';
+  copy.number = nextNumber('recurring', invoices.map(i => i.number), parseDate(issue).getFullYear());
+  const next = nextDate(issue, s.freq, s.anchorDay);
+  copy.schedule = { ...s, nextDate: next, active: !s.endDate || next <= s.endDate };
+  src.schedule = { ...s, active: false };
+  invoices.unshift(copy); store('invoices', invoices);
+  openInvoice(copy); renderDashboard();
+  toast(`Created ${copy.number} as a draft`);
+}
+
+function renderReminders() {
+  const soon = addDays(today(), 3);
+  $('#reminders').innerHTML = invoices.filter(i => i.schedule?.active && i.schedule.nextDate <= soon).map(i => {
+    const d = daysBetween(today(), i.schedule.nextDate);
+    return `<div class="card reminder"><span>🔔 <b>${esc(i.client.name)}</b>: next invoice after ${esc(i.number)} ${d < 0 ? `was due ${fmtDate(i.schedule.nextDate)}` : d === 0 ? 'is due today' : `is due ${fmtDate(i.schedule.nextDate)}`}</span>
+    <span class="row">${btn('createNext', 'Create now', `data-id="${i.id}"`, 'primary')}${btn('stopSchedule', 'Stop schedule', `data-id="${i.id}"`)}</span></div>`;
+  }).join('');
+}
+
+function renderDashboard() {
+  const now = today(), sums = summarize(invoices, now);
+  const codes = Object.keys(sums);
+  const stat = (label, key) => {
+    const parts = codes.filter(c => sums[c][key]).map(c => esc(formatMoney(sums[c][key], c, 'auto')));
+    return `<div class="card stat"><span>${label}</span><b>${parts.join('<br>') || '0.00'}</b></div>`;
+  };
+  $('#stats').innerHTML = `<div class="card stat"><span>Saved documents</span><b>${invoices.length}</b></div>` + stat('Total paid', 'paid') + stat('Total unpaid', 'unpaid') + stat('Overdue (part of unpaid)', 'overdue')
+    + (codes.some(c => sums[c].credits) ? stat('Credit notes', 'credits') : '') + (codes.some(c => sums[c].receipts) ? stat('Receipts', 'receipts') : '');
+
+  const q = $('#search').value.trim().toLowerCase(), fs = $('#fStatus').value, ft = $('#fType').value;
+  const rows = invoices.filter(i => (!q || `${i.number} ${i.client.name}`.toLowerCase().includes(q)) && (!fs || effectiveStatus(i, now) === fs) && (!ft || i.type === ft));
+  $('#list').innerHTML = rows.map(i => {
+    const r = compute(i), st = effectiveStatus(i, now);
+    const sched = i.schedule?.active ? `<small>Next: ${fmtDate(i.schedule.nextDate)} ${btn('stopSchedule', 'Stop', `data-id="${i.id}"`)}</small>` : '';
+    return `<div class="card rowcard"><div><b>${esc(i.number)}</b><small>${TYPES[i.type].name} · ${fmtDate(i.issue)}</small>${sched}</div>
+    <div>${esc(i.client.name)}<small>${i.due ? 'Due ' + fmtDate(i.due) : ''}</small></div>
+    <div><b>${esc(formatMoney(i.type === 'receipt' ? r.advance : r.payable, i.currency, i.numberStyle))}</b></div>
+    <div><select data-status="${i.id}" aria-label="Status of ${esc(i.number)}" class="badge b-${st}">${STATUSES.map(s => `<option ${s === st ? 'selected' : ''}>${s}</option>`).join('')}</select></div>
+    <div class="row">${btn('edit', 'Edit', `data-id="${i.id}"`)}${btn('duplicate', 'Duplicate', `data-id="${i.id}"`)}${btn('delete', 'Delete', `data-id="${i.id}"`, 'danger')}</div></div>`;
+  }).join('') || `<div class="card empty">${invoices.length ? 'No invoices match your search.' : 'No saved invoices yet. Fill in the editor and press Save.'}</div>`;
+  renderReminders();
+}
+
+const goEditor = () => { setTab('edit'); $('#create').scrollIntoView(); };
+function openInvoice(inv) { cur = normalize(structuredClone(inv)); dirty = false; refresh(); goEditor(); }
+const hasUnsaved = () => {
+  if (!dirty) return false;
+  return !!(cur.client.name || cur.items.some(i => i.desc || i.rate));
+};
+const safeToReplace = async () => !hasUnsaved() || await confirmBox('Discard unsaved changes?', 'The invoice in the editor has changes you have not saved.', 'Discard');
+
+/* ---------- export ---------- */
+function mountExport() {
+  const host = $('#exportHost');
+  host.innerHTML = renderInvoice(cur);
+  return Promise.all($$('img', host).map(i => i.decode().catch(() => {}))).then(() => host.firstElementChild);
+}
+async function snapshot() {
+  if (typeof html2canvas !== 'function') throw new Error('The image library did not load. Check your connection and reload, or use Print.');
+  const el = await mountExport();
+  await document.fonts?.ready;
+  const scale = el.offsetHeight > 6000 ? 1.4 : 2;
+  const top = el.getBoundingClientRect().top;
+  const box = n => { const b = n.getBoundingClientRect(); return [(b.top - top) * scale, (b.bottom - top) * scale]; };
+  const keep = $$('.keep, tr', el).map(box);
+  const head = $('thead', el), table = $('table.items', el);
+  const layout = { keep, head: box(head), table: box(table), end: Math.max(...keep.map(k => k[1])) + 16 * scale };
+  const canvas = await html2canvas(el, { scale, backgroundColor: '#ffffff', logging: false, windowWidth: 1200, scrollX: 0, scrollY: 0 });
+  return { canvas, layout, scale };
+}
+
+/* choose page breaks that never cut through a row or a kept block */
+function paginate(total, layout, first, rest, headH) {
+  const pages = [];
+  let y = 0;
+  while (y < total - 2) {
+    const inTable = y > layout.head[1] && y < layout.table[1] - 2;
+    const room = (pages.length ? rest : first) - (inTable ? headH : 0);
+    let end = y + room;
+    if (end < total) {
+      const ok = p => !layout.keep.some(([a, b]) => p > a + 1 && p < b - 1);
+      const c = layout.keep.flatMap(([a, b]) => [a, b]).filter(p => p > y + room * .35 && p <= end && ok(p));
+      if (c.length) end = Math.max(...c);
+    } else end = total;
+    pages.push({ y, h: end - y, head: inTable });
+    y = end;
+  }
+  return pages;
+}
+
+async function exportPDF() {
+  if (!window.jspdf) throw new Error('The PDF library did not load. Check your connection and reload, or use Print and "Save as PDF".');
+  const { canvas, layout, scale } = await snapshot();
+  const pdf = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4', compress: true });
+  const W = 210, H = 297, perMm = canvas.width / W;
+  const margin = 10 * perMm;
+  const end = Math.min(canvas.height, Math.ceil(layout.end));
+  const single = end <= H * perMm + 4;
+  const headH = layout.head[1] - layout.head[0];
+  const pages = single ? [{ y: 0, h: Math.min(canvas.height, Math.round(H * perMm)) }] : paginate(end, layout, H * perMm - margin, H * perMm - margin * 2, headH);
+  pages.forEach((p, i) => {
+    const c = document.createElement('canvas');
+    c.width = canvas.width; c.height = Math.round(H * perMm);
+    const g = c.getContext('2d');
+    g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+    let dy = i ? margin : 0;
+    if (p.head) { g.drawImage(canvas, 0, layout.head[0], canvas.width, headH, 0, dy, canvas.width, headH); dy += headH; }
+    const h = Math.min(p.h, canvas.height - p.y);
+    g.drawImage(canvas, 0, p.y, canvas.width, h, 0, dy, canvas.width, h);
+    if (i) pdf.addPage();
+    pdf.addImage(c.toDataURL('image/jpeg', .94), 'JPEG', 0, 0, W, H, undefined, 'FAST');
+    if (pages.length > 1) { pdf.setFontSize(8); pdf.setTextColor(110); pdf.text(`Page ${i + 1} of ${pages.length}`, W - 10, H - 4, { align: 'right' }); }
+  });
+  pdf.save(safeName(cur.number) + '.pdf');
+  toast(`PDF downloaded (${pages.length} page${pages.length > 1 ? 's' : ''})`);
+}
+async function exportPNG() {
+  const { canvas } = await snapshot();
+  const blob = await new Promise(res => canvas.toBlob(res, 'image/png'));
+  if (!blob) throw new Error('The image is too large for this browser. Use PDF instead.');
+  download(safeName(cur.number) + '.png', blob);
+  toast('PNG downloaded');
+}
+async function preparePrint() {
+  $('#printArea').innerHTML = renderInvoice(cur);
+  await Promise.all($$('#printArea img').map(i => i.decode().catch(() => {})));
+}
+const csvBlob = rows => new Blob(['\ufeff' + toCSV(rows)], { type: 'text/csv;charset=utf-8' });
+function exportCSV() {
+  const r = compute(cur), t = TYPES[cur.type], m = c => (c / 100).toFixed(2);
+  const cols = [...t.cols.map(f => f.k), ...(r.taxMode === 'item' ? ['tax'] : [])];
+  const rows = [['Document', titleOf(cur)], ['Number', cur.number], ['Status', effectiveStatus(cur, today())], ['Issue date', cur.issue], ['Due date', cur.due], ['From', cur.biz.name], ['To', cur.client.name], ['Currency', cur.currency]];
+  t.fields.forEach(f => { if (cur.extra[f.k]) rows.push([f.l, cur.extra[f.k]]); });
+  rows.push([], [...t.cols.map(f => f.l), ...(r.taxMode === 'item' ? ['Tax %'] : []), 'Line amount']);
+  r.lines.forEach(l => rows.push([...cols.map(k => k === 'optional' ? (l.optional ? 'Yes' : 'No') : l.it[k]), m(l.amount)]));
+  rows.push([], ...totalRows(cur, r).map(o => [o.label, m(o.c)]));
+  download(safeName(cur.number) + '.csv', csvBlob(rows));
+  toast('CSV downloaded');
+}
+function exportList() {
+  if (!invoices.length) return toast('There are no saved invoices yet', true);
+  const m = c => (c / 100).toFixed(2);
+  download(`invoices-${today()}.csv`, csvBlob([['Number', 'Type', 'Client', 'Issue date', 'Due date', 'Status', 'Currency', 'Total', 'Payable', 'Advance/Received', 'Balance'],
+    ...invoices.map(i => { const r = compute(i); return [i.number, TYPES[i.type].name, i.client.name, i.issue, i.due, effectiveStatus(i, today()), i.currency, m(r.total), m(r.payable), m(r.advance), m(i.status === 'Paid' ? 0 : r.balance)]; })]));
+  toast('Invoice list downloaded');
+}
+function backup() {
+  const data = { app: 'invoice-generator', version: 1, exported: new Date().toISOString(), invoices, clients, items: library, assets, defaults };
+  download(`invoice-backup-${today()}.json`, new Blob([JSON.stringify(data)], { type: 'application/json' }));
+  toast('Backup downloaded');
+}
+async function restore(file) {
+  try {
+    const d = JSON.parse(await file.text());
+    if (d?.app !== 'invoice-generator' || !Array.isArray(d.invoices)) throw 0;
+    if (!await confirmBox('Restore backup?', `This replaces your saved data with ${d.invoices.length} invoice(s) from the file.`, 'Replace')) return;
+    assets = Object.fromEntries(Object.entries(d.assets || {}).filter(([k, v]) => /^a[a-z0-9]+$/.test(k) && isAsset(v)));
+    invoices = d.invoices.map(normalize);
+    clients = (Array.isArray(d.clients) ? d.clients : []).map(c => ({ id: uid(), ...pick(c, CLIENT_KEYS) }));
+    library = (Array.isArray(d.items) ? d.items : []).map(i => ({ id: uid(), ...pick(i, ['desc', 'rate', 'tax', 'code', 'unit']) }));
+    defaults = d.defaults ? normalize(d.defaults) : null;
+    cur = newInvoice(); dirty = false;
+    const ok = [store('assets', assets), store('invoices', invoices), store('clients', clients), store('items', library), store('defaults', defaults)].every(Boolean);
+    refresh(); renderDashboard();
+    if (ok) toast('Backup restored');
+  } catch { toast('That file is not a valid Invoice Generator backup', true); }
+}
+
+/* ---------- images ---------- */
+function imageToData(src, max) {
+  return new Promise((res, rej) => {
+    const img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, max / Math.max(img.width || max, img.height || max));
+      const c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round((img.width || max) * k)); c.height = Math.max(1, Math.round((img.height || max) * k));
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      res(c.toDataURL('image/png'));
+    };
+    img.onerror = rej; img.src = src;
+  });
+}
+async function upload(input) {
+  const file = input.files[0], key = input.dataset.upload;
+  if (!file) return;
+  if (!file.type.startsWith('image/') || file.size > 5e6) { input.value = ''; return toast('Choose an image under 5 MB', true); }
+  const url = URL.createObjectURL(file);
+  try {
+    const data = await imageToData(url, key === 'logo' ? 500 : 400);
+    if (!isAsset(data)) throw 0;
+    cur[key] = putAsset(data); refresh(); dirty = true;
+  } catch { toast('That image could not be read', true); }
+  URL.revokeObjectURL(url);
+}
+async function drawSignature() {
+  let canvas, drew = false;
+  const data = await modal('Draw your signature', '<canvas id="sigPad" width="480" height="180" tabindex="0" aria-label="Signature drawing area"></canvas><p class="hint">Use a mouse, finger or pen.</p>', [
+    { label: 'Clear', get: () => 'clear' }, { label: 'Cancel', value: null },
+    { label: 'Use signature', cls: 'primary', get: () => drew ? canvas.toDataURL('image/png') : null, init: o => {
+      canvas = $('#sigPad', o); const g = canvas.getContext('2d');
+      g.lineWidth = 2.6; g.lineCap = g.lineJoin = 'round'; g.strokeStyle = '#17103a';
+      let down = false;
+      const at = e => { const b = canvas.getBoundingClientRect(); return [(e.clientX - b.left) * canvas.width / b.width, (e.clientY - b.top) * canvas.height / b.height]; };
+      canvas.onpointerdown = e => { down = true; drew = true; canvas.setPointerCapture(e.pointerId); const [x, y] = at(e); g.beginPath(); g.moveTo(x, y); g.lineTo(x + .1, y); g.stroke(); };
+      canvas.onpointermove = e => { if (down) { g.lineTo(...at(e)); g.stroke(); } };
+      canvas.onpointerup = canvas.onpointercancel = () => { down = false; };
+    } }
+  ]);
+  if (data === 'clear') return drawSignature();
+  if (data) { cur.signature = putAsset(data); dirty = true; refresh(); }
+}
+
+/* ---------- actions ---------- */
+function setTab(tab) {
+  $('#studio').dataset.tab = tab;
+  $$('.tabs [data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === tab));
+  if (tab === 'preview') requestAnimationFrame(fitPreview);
+}
+const itemIndex = el => +el.closest('.item').dataset.i;
+const byId = id => invoices.find(i => i.id === id);
+
+const actions = {
+  createInvoice: goEditor,
+  tab: el => setTab(el.dataset.tab),
+  type: async el => { switchType(el.dataset.type); goEditor(); },
+  template: el => { cur.template = el.dataset.t; changed(); $$('.tpl').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === cur.template)); toast(`${TEMPLATES[cur.template]} template applied`); },
+  accent: el => { cur.accent = el.dataset.c; changed(); renderStyle(); },
+  autoNumber: () => { cur.number = nextNumber(cur.type, numbers(), parseDate(cur.issue)?.getFullYear() || new Date().getFullYear()); cur.autoNumber = true; $('[data-bind="number"]').value = cur.number; changed(); },
+  addItem: () => { if (cur.items.length >= 500) return toast('500 items is the maximum', true); cur.items.push(blankItem(cur.items.at(-1)?.tax || 0)); changed(); renderForm(); $(`[data-bind="items.${cur.items.length - 1}.desc"]`)?.focus(); },
+  dup: el => { const i = itemIndex(el); cur.items.splice(i + 1, 0, { ...cur.items[i] }); changed(); renderForm(); },
+  delItem: async el => {
+    const i = itemIndex(el), it = cur.items[i];
+    if ((it.desc || it.rate) && !await confirmBox('Remove item?', it.desc || 'This line will be removed.', 'Remove')) return;
+    cur.items.splice(i, 1); if (!cur.items.length) cur.items.push(blankItem()); changed(); renderForm();
+  },
+  up: el => move(itemIndex(el), -1),
+  down: el => move(itemIndex(el), 1),
+  saveItem: el => {
+    const it = cur.items[itemIndex(el)];
+    if (!it.desc.trim()) return toast('Add a description first', true);
+    const rec = { id: uid(), ...pick(it, ['desc', 'rate', 'tax', 'code', 'unit']) };
+    const i = library.findIndex(x => x.desc.toLowerCase() === it.desc.toLowerCase());
+    if (i >= 0) library[i] = rec; else library.push(rec);
+    store('items', library); renderForm(); toast('Item saved');
+  },
+  delLib: async () => {
+    const id = await chooseSaved('Delete a saved item', library, 'desc');
+    if (id) { library = library.filter(v => v.id !== id); store('items', library); renderForm(); toast('Saved item deleted'); }
+  },
+  saveClient: () => {
+    if (!cur.client.name.trim()) return toast('Enter the client name first', true);
+    const rec = { id: uid(), ...cur.client };
+    const i = clients.findIndex(c => c.name.toLowerCase() === cur.client.name.toLowerCase());
+    if (i >= 0) clients[i] = rec; else clients.push(rec);
+    store('clients', clients); renderForm(); toast('Client saved');
+  },
+  delClient: async () => {
+    const id = await chooseSaved('Delete a saved client', clients, 'name');
+    if (id) { clients = clients.filter(v => v.id !== id); store('clients', clients); renderForm(); toast('Saved client deleted'); }
+  },
+  saveDefaults: () => {
+    defaults = {};
+    for (const k of ['biz', 'logo', 'signature', 'bank', 'qr', 'terms', 'notes', 'currency', 'numberStyle', 'template', 'accent', 'font', 'taxMode', 'taxRate', 'taxLabel']) defaults[k] = structuredClone(cur[k]);
+    store('defaults', defaults); toast('New invoices will start with these details');
+  },
+  removeAsset: el => { cur[el.dataset.key] = ''; dirty = true; refresh(); },
+  drawSig: drawSignature,
+  save,
+  pdf: async () => { if (checkForm()) await exportPDF(); },
+  png: async () => { if (checkForm()) await exportPNG(); },
+  csv: () => { if (checkForm()) exportCSV(); },
+  print: async () => { if (checkForm()) { await preparePrint(); window.print(); } },
+  new: async () => { if (await safeToReplace()) { cur = newInvoice(cur.type); dirty = false; refresh(); goEditor(); } },
+  edit: async el => { if (await safeToReplace()) openInvoice(byId(el.dataset.id)); },
+  duplicate: async el => {
+    if (!await safeToReplace()) return;
+    const c = normalize(structuredClone(byId(el.dataset.id)));
+    const oldIssue = c.issue;
+    c.id = uid(); c.status = c.type === 'receipt' ? 'Paid' : 'Draft'; c.schedule = null; c.issue = today(); c.autoNumber = true;
+    if (c.due) c.due = addDays(c.issue, Math.max(0, daysBetween(oldIssue, c.due)));
+    if (c.type === 'quote') c.extra.validUntil = addDays(c.issue, 30);
+    c.number = nextNumber(c.type, invoices.map(i => i.number), new Date().getFullYear());
+    openInvoice(c); dirty = true; store('current', cur); toast('Copy opened. Press Save to keep it.');
+  },
+  delete: async el => {
+    const inv = byId(el.dataset.id);
+    if (!await confirmBox('Delete invoice?', `${inv.number} will be permanently removed.`)) return;
+    invoices = invoices.filter(i => i !== inv); store('invoices', invoices); gcAssets(); renderDashboard(); toast('Invoice deleted');
+  },
+  createNext: async el => { if (await safeToReplace()) createNext(el.dataset.id); },
+  stopSchedule: async el => {
+    const inv = byId(el.dataset.id);
+    if (!await confirmBox('Stop this schedule?', `No more reminders for ${inv.number}.`, 'Stop')) return;
+    inv.schedule.active = false; store('invoices', invoices);
+    if (cur.id === inv.id) { cur.schedule = { ...inv.schedule }; store('current', cur); }
+    renderDashboard();
+  },
+  exportList, backup,
+  restore: () => $('#restoreFile').click()
+};
+function move(i, d) {
+  const j = i + d; if (j < 0 || j >= cur.items.length) return;
+  [cur.items[i], cur.items[j]] = [cur.items[j], cur.items[i]];
+  changed(); renderForm();
+}
+
+document.addEventListener('click', async e => {
+  const b = e.target.closest('.btn');
+  if (b && !reduced.matches) {
+    const s = document.createElement('span'), r = b.getBoundingClientRect(), d = Math.max(r.width, r.height);
+    s.className = 'ripple';
+    s.style.cssText = `width:${d}px;height:${d}px;left:${e.clientX - r.left - d / 2}px;top:${e.clientY - r.top - d / 2}px`;
+    b.append(s); setTimeout(() => s.remove(), 600);
+  }
+  const el = e.target.closest('[data-act]');
+  if (!el || el.disabled || el.dataset.busy) return;
+  el.dataset.busy = '1';
+  try { await actions[el.dataset.act]?.(el); }
+  catch (err) { console.error(err); toast(err.message || 'Something went wrong', true); }
+  delete el.dataset.busy;
+});
+
+function onField(e) {
+  const el = e.target;
+  if (el.dataset.status) {
+    if (e.type !== 'change') return;
+    const inv = byId(el.dataset.status);
+    let v = el.value;
+    inv.status = v; inv.updated = Date.now();
+    if (cur.id === inv.id) { cur.status = v; store('current', cur); renderForm(); renderPreview(); }
+    store('invoices', invoices); renderDashboard(); return;
+  }
+  if (el.dataset.upload) { if (e.type === 'change') upload(el); return; }
+  if (el.id === 'clientSel' || el.id === 'libSel') {
+    if (e.type !== 'change' || !el.value) return;
+    const id = el.value;
+    if (el.id === 'clientSel') {
+      const c = clients.find(v => v.id === id); cur.client = pick(c, CLIENT_KEYS);
+    } else {
+      const x = library.find(v => v.id === id);
+      const item = { ...blankItem(x.tax || 0), ...pick(x, ['desc', 'rate', 'tax', 'code', 'unit']) };
+      const last = cur.items.at(-1);
+      if (!last.desc && !last.rate) cur.items[cur.items.length - 1] = item; else cur.items.push(item);
+    }
+    changed(); renderForm();
+    if (el.id === 'clientSel') $('#clientSel').value = id;
+    return;
+  }
+  const path = el.dataset.bind;
+  if (!path) return;
+  const value = el.type === 'checkbox' ? el.checked : el.value;
+  if (getPath(path) === value) return;
+  setPath(path, value);
+  if (path === 'number') cur.autoNumber = false;
+  el.classList.remove('invalid'); el.parentElement.querySelector('.err')?.remove();
+  changed();
+  if (path === 'taxMode' || path === 'extra.supply') renderForm();
+  if (path === 'accent' || path === 'font') { if (e.type === 'change') renderStyle(); }
+}
+document.addEventListener('input', onField);
+document.addEventListener('change', onField);
+$('#form').addEventListener('submit', e => e.preventDefault());
+$('#restoreFile').addEventListener('change', e => { const f = e.target.files[0]; if (f) restore(f); e.target.value = ''; });
+['#search', '#fStatus', '#fType'].forEach(s => $(s).addEventListener('input', renderDashboard));
+/* Ctrl/Cmd+P prints the invoice rather than the whole page */
+window.addEventListener('beforeprint', () => { $('#printArea').innerHTML = renderInvoice(cur); });
+
+/* ---------- theme, nav, reveal ---------- */
+const sysDark = matchMedia('(prefers-color-scheme: dark)');
+const savedTheme = () => { try { return localStorage.getItem('ig.theme'); } catch { return null; } };
+function setTheme(t) {
+  document.documentElement.dataset.theme = t;
+  const b = $('#themeBtn');
+  b.textContent = t === 'dark' ? '☀️' : '🌙';
+  b.setAttribute('aria-label', t === 'dark' ? 'Switch to light mode' : 'Switch to dark mode');
+}
+setTheme(document.documentElement.dataset.theme);
+$('#themeBtn').addEventListener('click', () => {
+  const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  setTheme(t); try { localStorage.setItem('ig.theme', t); } catch {}
+});
+sysDark.addEventListener?.('change', e => { if (!savedTheme()) setTheme(e.matches ? 'dark' : 'light'); });
+$('#menuBtn').addEventListener('click', () => { const o = $('#links').classList.toggle('open'); $('#menuBtn').setAttribute('aria-expanded', o); });
+$('#links').addEventListener('click', e => { if (e.target.closest('a')) { $('#links').classList.remove('open'); $('#menuBtn').setAttribute('aria-expanded', 'false'); } });
+
+if ('IntersectionObserver' in window) {
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: 0, rootMargin: '0px 0px -40px 0px' });
+  $$('.reveal').forEach(el => io.observe(el));
+} else $$('.reveal').forEach(el => el.classList.add('in'));
+let resizeTimer;
+window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { fitPreview(); fitMinis(); }, 120); });
+
+/* ---------- start ---------- */
+$('#fType').insertAdjacentHTML('beforeend', Object.entries(TYPES).map(([k, t]) => `<option value="${k}">${t.name}</option>`).join(''));
+const draft = load('current', null);
+cur = draft ? normalize(draft) : newInvoice();
+/* unsaved edits survive a reload, so keep warning about them */
+const stamp = i => JSON.stringify(normalize({ ...i, updated: 1 }));
+const savedCopy = invoices.find(i => i.id === cur.id);
+dirty = !!draft && (!savedCopy || stamp(savedCopy) !== stamp(cur));
+refresh();
+renderDashboard();
+})();
+</script>
+</body>
+</html>
